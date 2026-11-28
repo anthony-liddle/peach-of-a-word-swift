@@ -381,8 +381,10 @@ struct ContentView: View {
         #endif
         // What a run left owed, a card it hasn't shown, opens on the first
         // screen after it ended, and is asked again whenever the screen, the
-        // board, the load or a card changes. See `GameModel.screenShown`.
-        .task(id: "\(titleShown) \(model.run == nil) \(model.storageDayIndex ?? -1) \(model.isReady) \(model.moment == nil)") {
+        // board, the load or a card changes. The start going is a change of
+        // screen too: End's question from its Play ends the run on the board,
+        // with no title or run screen between. See `GameModel.screenShown`.
+        .task(id: "\(titleShown) \(model.run == nil) \(model.storageDayIndex ?? -1) \(model.isReady) \(model.moment == nil) \(model.startUp)") {
             model.screenShown(basket: !titleShown && model.run == nil)
         }
         .sheet(item: $model.moment) { moment in

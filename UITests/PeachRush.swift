@@ -240,17 +240,20 @@ final class PeachRush: XCTestCase {
     /// and a button. Each is sorted first in its row, which XCUITest can't
     /// see: it lists a row in the order it's drawn, the chevron after the
     /// text it sits beside, on the board as here. Phone check 1 hears it.
+    /// The run first, since Play ends it (Antoine, 28 November), then the
+    /// board's way back to compare.
     func testTheWayBackIsHeardAsTheBoardsIs() {
         let app = launch([], title: true)
+        let offer = app.buttons["TitleRun"]
+        XCTAssertTrue(offer.waitForExistence(timeout: 60), "a fresh day offers no run")
+        tap(offer, "the run's button") { app.buttons["RunBack"].waitForExistence(timeout: 5) }
+        let run = label(app.buttons["RunBack"], "the run's way back")
+
         let play = app.buttons["TitlePlay"]
-        XCTAssertTrue(play.waitForExistence(timeout: 60), "no title")
+        tap(app.buttons["RunBack"], "the run's way back") { play.waitForExistence(timeout: 10) }
         let home = app.buttons["BoardHome"]
         tap(play, "Play") { home.waitForExistence(timeout: 10) }
-        let board = label(home, "the board's way back")
-
-        tap(home, "the board's way back") { app.buttons["TitleRun"].waitForExistence(timeout: 5) }
-        tap(app.buttons["TitleRun"], "the run's button") { app.buttons["RunBack"].waitForExistence(timeout: 5) }
-        XCTAssertEqual(label(app.buttons["RunBack"], "the run's way back"), board,
+        XCTAssertEqual(run, label(home, "the board's way back"),
                        "the run's way back isn't heard as the board's")
     }
 
