@@ -982,6 +982,9 @@ extension GameStorage {
             .flatMap { try? JSONDecoder().decode([String: RunRecord].self, from: $0) } ?? [:]
     }
 
+    /// Peach rush's streak from the runs kept. 1.4 (128) counts none.
+    public func runStreak(todayIndex: Int) -> Int { 0 }
+
     /// A day's run, if it was played.
     public func runRecord(dayIndex: Int) -> RunRecord? {
         readRuns()[String(dayIndex)]

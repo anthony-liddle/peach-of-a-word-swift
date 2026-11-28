@@ -131,6 +131,9 @@ public func runOffer(today: Int, record: RunRecord?, inFlight: RunInFlight?,
     return basketFinds == 0 && !lettersShown ? .fresh : .none
 }
 
+/// Peach rush's streak. 1.4 (128) counts none: the next commit counts it.
+public func runStreak(days: Set<Int>, today: Int) -> Int { 0 }
+
 /// The run's clock, as arithmetic on a monotonic time the caller supplies.
 ///
 /// **Not the wall clock.** The app passes the system's uptime, so changing the
