@@ -927,19 +927,29 @@ struct ContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
             // Feedback lives INSIDE the well now, not in a row of its own
             // beneath it. See `ComposingStick`.
-            ComposingStick(word: model.composedWord, feedback: model.feedback,
+            ComposingStick(word: model.composedWord, feedback: wellFeedback,
                                feedbackSeq: model.feedbackSeq, glint: model.glint,
                                onOpen: wellOpens)
                 .padding(.top, 12)
-            TypeCase(model: model, commitOnTouchDown: true)
+            TypeCase(model: model, commitOnTouchDown: true, hidden: model.startUp)
                 .padding(.top, 8)
 
-            Controls(model: model)
-                // 8 rather than 10. Taken off the gap above the block rather
-                // than out of the buttons: the utility pair stands at 46pt
-                // against a 44pt minimum target, so there are two points there
-                // and they are not the two points to spend.
+            if model.startUp {
+                // The start: Play and Peach rush where the controls go, and
+                // its line under them.
+                VStack(spacing: 10) {
+                    startChoice
+                    StartLine()
+                }
                 .padding(.top, 8)
+            } else {
+                Controls(model: model)
+                    // 8 rather than 10. Taken off the gap above the block rather
+                    // than out of the buttons: the utility pair stands at 46pt
+                    // against a 44pt minimum target, so there are two points there
+                    // and they are not the two points to spend.
+                    .padding(.top, 8)
+            }
 
             scrollingList
                 // The floor. Without it the list is the flexible element and
@@ -998,10 +1008,13 @@ struct ContentView: View {
         ScrollView {
             VStack(spacing: 14) {
                 header
-                ComposingStick(word: model.composedWord, feedback: model.feedback,
+                ComposingStick(word: model.composedWord, feedback: wellFeedback,
                                feedbackSeq: model.feedbackSeq, glint: model.glint,
                                onOpen: wellOpens, slideCancelsTap: false)
-                TypeCase(model: model, commitOnTouchDown: false)
+                TypeCase(model: model, commitOnTouchDown: false, hidden: model.startUp)
+                // The start's line scrolls with the tiles; its buttons pin
+                // where the controls do.
+                if model.startUp { StartLine() }
                 foundList
             }
             .padding(.horizontal, 18)
@@ -1012,7 +1025,9 @@ struct ContentView: View {
         // anything below the fold could only be reasoned about.
         .modifier(DebugScrollAnchor())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Controls(model: model)
+            Group {
+                if model.startUp { startChoice } else { Controls(model: model) }
+            }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 8)
                 // The page's own foot colour, carried through the home
@@ -1020,6 +1035,20 @@ struct ContentView: View {
                 // than as a panel laid over it.
                 .background(Cute.pageFoot.ignoresSafeArea(edges: .bottom))
         }
+    }
+
+    /// The well's line: the start's while it's up, otherwise the board's.
+    private var wellFeedback: GameModel.Feedback {
+        model.startUp ? .rejected(Vocabulary.startReady) : model.feedback
+    }
+
+    /// The start's two buttons. Its Play is the title's: today's letters, and
+    /// today's run goes, with End's question first over a run waiting. Its
+    /// Peach rush opens the run, as the title's does.
+    private var startChoice: some View {
+        StartChoice(model: model,
+                    onPlay: { intoTheBasket { model.showTodaysLetters() } },
+                    onRush: { model.openRun() })
     }
 
     /// The tier meter, and nothing else.

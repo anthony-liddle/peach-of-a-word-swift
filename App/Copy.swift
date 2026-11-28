@@ -556,6 +556,12 @@ enum Vocabulary {
 
     /// The well, while the letters are hidden.
     static let runReady = "Letters show when the clock starts."
+
+    /// The start, today's board before Play shows its letters (Antoine, 28
+    /// November 2026): its well, and its line under Play and Peach rush, the
+    /// web's start's line since #219, changed for the rule.
+    static let startReady = "Letters show when you choose."
+    static let startLine = "One run a day against the clock, before you see the letters. Every word you find goes into your \(container)."
     static let runPaused = "Paused."
 
     /// The run's buttons.

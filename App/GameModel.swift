@@ -271,6 +271,23 @@ final class GameModel {
     /// What the title's button offers today. See `runOffer(today:...)`.
     private(set) var runOffer: RunOffer = .none
 
+    /// The start is up: today's board, with today's run offered or waiting
+    /// and its letters not yet shown (Antoine, 28 November 2026). Blank tiles,
+    /// with Play and Peach rush where the controls go.
+    ///
+    /// **Worked out here, once,** so every way onto today's board gets the
+    /// start or the letters from it: Past days, Back to today, the week, a
+    /// relaunch onto the board, and a new day arriving under an open one. A
+    /// board that isn't today's never is: a past day's letters are others.
+    var startUp: Bool {
+        guard run == nil, puzzle != nil, !isArchiveBoard,
+              storageDayIndex == Self.todayStorageIndex else { return false }
+        switch runOffer {
+        case .fresh, .paused: return true
+        case .none, .played: return false
+        }
+    }
+
     /// Ticks the clock while a run is running.
     @ObservationIgnored private var runTicker: Task<Void, Never>?
 

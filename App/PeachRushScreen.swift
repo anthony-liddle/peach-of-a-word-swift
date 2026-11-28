@@ -469,6 +469,8 @@ struct PeachRushResult: View {
 struct TitleRunButton: View {
     let offer: RunOffer
     let ready: Bool
+    /// "TitleRun" on the title, "StartRush" on the start.
+    var identifier = "TitleRun"
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 46
     /// Observed, so "1:30" turns to "3:00" as Longer clock is switched on.
@@ -549,6 +551,38 @@ struct TitleRunButton: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("\(Vocabulary.runName), \(spoken)")
-        .accessibilityIdentifier("TitleRun")
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+/// The start's two buttons, where the controls go (Antoine, 28 November
+/// 2026): Play, which shows today's letters and ends today's run, and Peach
+/// rush, the title's own button, offered or waiting. Capped where the
+/// controls are, so they stay one tap each at the largest sizes.
+struct StartChoice: View {
+    let model: GameModel
+    let onPlay: () -> Void
+    let onRush: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            PeachRushButton(title: Vocabulary.titlePlay, identifier: "StartPlay", action: onPlay)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            TitleRunButton(offer: model.runOffer, ready: true, identifier: "StartRush", action: onRush)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        }
+    }
+}
+
+/// The start's line, under its two buttons: what the run is, and when it goes.
+struct StartLine: View {
+    var body: some View {
+        Text(Vocabulary.startLine)
+            .font(CuteFont.body(15, relativeTo: .subheadline))
+            .foregroundStyle(Cute.inkSoft)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("StartLine")
     }
 }
