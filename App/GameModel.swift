@@ -1054,6 +1054,17 @@ final class GameModel {
                 Feel.completion()
             }
         }
+        // `-seedRuns 3` keeps a run on each of the three days before today,
+        // for Peach rush's streak. Before `-timedRun`, so today's run joins it.
+        let seededRuns = UserDefaults.standard.integer(forKey: "seedRuns")
+        if seededRuns > 0 {
+            for back in 1...seededRuns {
+                storage.recordRun(RunRecord(day: Self.todayStorageIndex - back, words: [], points: 0,
+                                            peachFound: false, endedEarly: false, secondsLeft: 0,
+                                            length: 90))
+            }
+            refreshRunOffer()
+        }
         // `-timedRun` lands a run in a chosen state. Before `-seedBoard`, so a
         // run can be played and then the basket seeded after it, the order
         // the rule allows. See `runTimedRunHook`.

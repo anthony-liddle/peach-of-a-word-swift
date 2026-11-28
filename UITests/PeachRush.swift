@@ -476,6 +476,39 @@ final class PeachRush: XCTestCase {
         XCTAssertFalse(after.staticTexts["RevealWord"].waitForExistence(timeout: 5), "the card opened a second time")
     }
 
+    // MARK: The streak
+
+    /// Peach rush's streak (Antoine, 28 November 2026): the days in a row
+    /// with a run kept, after the button's own words on the title and the
+    /// start, and on the result with today's run in it. The flame and its
+    /// count are heard as words.
+    func testTheStreakIsOnTheRunsButtonsAndItsResult() {
+        let app = launch(["-seedRuns", "2"], title: true)
+        let offer = app.buttons["TitleRun"]
+        XCTAssertTrue(offer.waitForExistence(timeout: 60), "a fresh day offers no run")
+        XCTAssertTrue(label(offer, "the title's Peach rush").hasSuffix(", streak, 2 days"),
+                      "the title's Peach rush doesn't say yesterday's streak")
+        app.terminate()
+
+        let cold = launch(["-seedRuns", "2", "-coldStart", "1"])
+        XCTAssertTrue(label(cold.buttons["StartRush"], "the start's Peach rush").hasSuffix(", streak, 2 days"),
+                      "the start's Peach rush doesn't say yesterday's streak")
+        cold.terminate()
+
+        let over = launch(["-seedRuns", "2", "-timedRun", "over", "-timedRunCardClosed", "1"])
+        let streak = over.descendants(matching: .any).matching(identifier: "RunResultStreak").firstMatch
+        XCTAssertEqual(label(streak, "the result's streak"),
+                       "Peach rush streak, 3 days", "the result doesn't say the streak with today's run in it")
+    }
+
+    func testNoStreakWithNoRunYesterday() {
+        let app = launch([], title: true)
+        let offer = app.buttons["TitleRun"]
+        XCTAssertTrue(offer.waitForExistence(timeout: 60), "a fresh day offers no run")
+        XCTAssertFalse(label(offer, "the title's Peach rush").contains("streak"),
+                       "the title's Peach rush says a streak with no run yesterday")
+    }
+
     /// Today picked in Past days, with a run waiting, lands on the start, its
     /// Peach rush saying the time left (Antoine, 28 November, answer 3). The
     /// start's Play asks End's question, and End opens the basket with the
