@@ -10,6 +10,12 @@ import XCTest
 /// words without a test knowing them, and every failure message says what
 /// failed, not what was found.
 final class PeachRush: XCTestCase {
+    /// A past board, fourteen days back, as "today" for every launch of a
+    /// test written for cold runs and the streak, relaunches included: a
+    /// failure's record holds the screen, and CI's today can be a day Bea
+    /// hasn't played.
+    private static let pastBoard = ["-dayOffset", "-14"]
+
     private func launch(_ extra: [String], title: Bool = false, reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         // How to play has been seen, so Play and the run's button go
@@ -125,7 +131,7 @@ final class PeachRush: XCTestCase {
     /// 28 November): back on the title with no find, the run isn't offered,
     /// and after a relaunch it still isn't.
     func testPlayEndsTheDaysRunWithNoFind() {
-        let app = launch([], title: true)
+        let app = launch(Self.pastBoard, title: true)
         XCTAssertTrue(app.buttons["TitleRun"].waitForExistence(timeout: 60), "a fresh day offers no run")
         tap(app.buttons["TitlePlay"], "Play") { app.buttons["BoardHome"].waitForExistence(timeout: 10) }
         XCTAssertEqual(lettered(app), 8, "Play didn't show the letters")
@@ -137,7 +143,7 @@ final class PeachRush: XCTestCase {
                        "Play, then back with no find, still offered the run")
         app.terminate()
 
-        let again = launch([], title: true, reset: false)
+        let again = launch(Self.pastBoard, title: true, reset: false)
         XCTAssertTrue(again.buttons["TitlePlay"].waitForExistence(timeout: 60), "no title after a relaunch")
         XCTAssertFalse(again.buttons["TitleRun"].waitForExistence(timeout: 5),
                        "a relaunch offered the run again after Play")
@@ -159,7 +165,7 @@ final class PeachRush: XCTestCase {
     }
 
     func testTodayFromPastDaysOpensTheStart() {
-        let app = launch([], title: true)
+        let app = launch(Self.pastBoard, title: true)
         XCTAssertTrue(app.buttons["TitleRun"].waitForExistence(timeout: 60), "a fresh day offers no run")
         let today = app.buttons["ArchiveTodayCell"]
         tap(app.buttons["TitlePastDays"], "Past days") { today.waitForExistence(timeout: 20) }
@@ -170,7 +176,7 @@ final class PeachRush: XCTestCase {
     }
 
     func testBackToTodayOpensTheStart() {
-        let app = launch(["-archiveDay", "3", "-coldStart", "1"])
+        let app = launch(Self.pastBoard + ["-archiveDay", "3", "-coldStart", "1"])
         let back = app.buttons["Back to today"]
         XCTAssertTrue(back.waitForExistence(timeout: 30), "a past board has no way back to today")
         tap(back, "Back to today") { app.buttons["StartRush"].waitForExistence(timeout: 10) }
@@ -182,7 +188,7 @@ final class PeachRush: XCTestCase {
     /// Today in the title's week is today's board, not Play (Antoine, 28
     /// November, answer 2).
     func testTodayInTheWeekOpensTheStart() {
-        let app = launch([], title: true)
+        let app = launch(Self.pastBoard, title: true)
         XCTAssertTrue(app.buttons["TitleRun"].waitForExistence(timeout: 60), "a fresh day offers no run")
         tap(app.buttons["WeekToday"], "today in the week") { app.buttons["StartRush"].waitForExistence(timeout: 10) }
         assertTheStart(app, "today in the week")
@@ -191,7 +197,7 @@ final class PeachRush: XCTestCase {
     /// The start's Play is the title's: the letters, and no run again today.
     /// Its Peach rush opens the run.
     func testTheStartsPlayShowsTheLettersAndEndsTheRun() {
-        let app = launch(["-coldStart", "1"])
+        let app = launch(Self.pastBoard + ["-coldStart", "1"])
         assertTheStart(app, "a cold start")
         tap(app.buttons["StartRush"], "the start's Peach rush") { app.buttons["RunStart"].waitForExistence(timeout: 10) }
         XCTAssertTrue(app.buttons["RunStart"].exists, "the start's Peach rush didn't open the run")
@@ -209,7 +215,7 @@ final class PeachRush: XCTestCase {
 
     /// A past day has other letters, so it leaves today's run alone.
     func testAPastDayOpenedAndLeftKeepsTheRun() {
-        let app = launch([], title: true)
+        let app = launch(Self.pastBoard, title: true)
         XCTAssertTrue(app.buttons["TitleRun"].waitForExistence(timeout: 60), "a fresh day offers no run")
         tap(app.buttons["TitleRandomDay"], "A day at random") {
             app.staticTexts["ArchiveDateRow"].waitForExistence(timeout: 20)
@@ -243,7 +249,7 @@ final class PeachRush: XCTestCase {
     /// The run first, since Play ends it (Antoine, 28 November), then the
     /// board's way back to compare.
     func testTheWayBackIsHeardAsTheBoardsIs() {
-        let app = launch([], title: true)
+        let app = launch(Self.pastBoard, title: true)
         let offer = app.buttons["TitleRun"]
         XCTAssertTrue(offer.waitForExistence(timeout: 60), "a fresh day offers no run")
         tap(offer, "the run's button") { app.buttons["RunBack"].waitForExistence(timeout: 5) }
@@ -483,26 +489,26 @@ final class PeachRush: XCTestCase {
     /// start, and on the result with today's run in it. The flame and its
     /// count are heard as words.
     func testTheStreakIsOnTheRunsButtonsAndItsResult() {
-        let app = launch(["-seedRuns", "2"], title: true)
+        let app = launch(Self.pastBoard + ["-seedRuns", "2"], title: true)
         let offer = app.buttons["TitleRun"]
         XCTAssertTrue(offer.waitForExistence(timeout: 60), "a fresh day offers no run")
         XCTAssertTrue(label(offer, "the title's Peach rush").hasSuffix(", streak, 2 days"),
                       "the title's Peach rush doesn't say yesterday's streak")
         app.terminate()
 
-        let cold = launch(["-seedRuns", "2", "-coldStart", "1"])
+        let cold = launch(Self.pastBoard + ["-seedRuns", "2", "-coldStart", "1"])
         XCTAssertTrue(label(cold.buttons["StartRush"], "the start's Peach rush").hasSuffix(", streak, 2 days"),
                       "the start's Peach rush doesn't say yesterday's streak")
         cold.terminate()
 
-        let over = launch(["-seedRuns", "2", "-timedRun", "over", "-timedRunCardClosed", "1"])
+        let over = launch(Self.pastBoard + ["-seedRuns", "2", "-timedRun", "over", "-timedRunCardClosed", "1"])
         let streak = over.descendants(matching: .any).matching(identifier: "RunResultStreak").firstMatch
         XCTAssertEqual(label(streak, "the result's streak"),
                        "Peach rush streak, 3 days", "the result doesn't say the streak with today's run in it")
     }
 
     func testNoStreakWithNoRunYesterday() {
-        let app = launch([], title: true)
+        let app = launch(Self.pastBoard, title: true)
         let offer = app.buttons["TitleRun"]
         XCTAssertTrue(offer.waitForExistence(timeout: 60), "a fresh day offers no run")
         XCTAssertFalse(label(offer, "the title's Peach rush").contains("streak"),
@@ -514,7 +520,7 @@ final class PeachRush: XCTestCase {
     /// start's Play asks End's question, and End opens the basket with the
     /// run's words in it, and its peach of a word's card on it.
     func testTodayFromPastDaysWithARunWaitingLandsOnTheStart() {
-        let app = launch(["-timedRun", "waiting", "-timedRunFindSource", "1"], title: true)
+        let app = launch(Self.pastBoard + ["-timedRun", "waiting", "-timedRunFindSource", "1"], title: true)
         XCTAssertTrue(waitsPaused(app), "no run waiting on the title")
         let today = app.buttons["ArchiveTodayCell"]
         tap(app.buttons["TitlePastDays"], "Past days") { today.waitForExistence(timeout: 20) }
