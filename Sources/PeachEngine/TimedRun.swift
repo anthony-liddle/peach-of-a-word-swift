@@ -131,8 +131,20 @@ public func runOffer(today: Int, record: RunRecord?, inFlight: RunInFlight?,
     return basketFinds == 0 && !lettersShown ? .fresh : .none
 }
 
-/// Peach rush's streak. 1.4 (128) counts none: the next commit counts it.
-public func runStreak(days: Set<Int>, today: Int) -> Int { 0 }
+/// Peach rush's streak (Antoine, 28 November 2026): the days in a row with a
+/// run kept, counted back from today, or from yesterday while today has no
+/// run yet, by the basket streak's midnight rule. A run left waiting counts
+/// once it's kept as its own day's. The web holds its rule to the same
+/// fixture (`RunStreakVectors`).
+public func runStreak(days: Set<Int>, today: Int) -> Int {
+    var day = days.contains(today) ? today : today - 1
+    var count = 0
+    while days.contains(day) {
+        count += 1
+        day -= 1
+    }
+    return count
+}
 
 /// The run's clock, as arithmetic on a monotonic time the caller supplies.
 ///

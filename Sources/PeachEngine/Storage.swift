@@ -977,13 +977,32 @@ extension GameStorage {
     /// each pause.
     static let runInFlightKey = "peach-of-a-word/run-in-flight/v1"
 
+    /// The runs, **each day decoded on its own.** Decoded whole, one record
+    /// that failed to decode read as no runs at all, and the next run kept
+    /// wrote a map of itself alone, losing every day before it. A record that
+    /// can't be read is left out, and goes at the next write; the web's save
+    /// reads its runs the same way.
     private func readRuns() -> [String: RunRecord] {
-        store.data(forKey: Self.runsKey)
-            .flatMap { try? JSONDecoder().decode([String: RunRecord].self, from: $0) } ?? [:]
+        guard let data = store.data(forKey: Self.runsKey),
+              let days = try? JSONDecoder().decode([String: OneRun].self, from: data)
+        else { return [:] }
+        return days.compactMapValues(\.record)
     }
 
-    /// Peach rush's streak from the runs kept. 1.4 (128) counts none.
-    public func runStreak(todayIndex: Int) -> Int { 0 }
+    /// One day's record, or nil where it can't be read.
+    private struct OneRun: Decodable {
+        let record: RunRecord?
+        init(from decoder: Decoder) throws {
+            record = try? RunRecord(from: decoder)
+        }
+    }
+
+    /// Peach rush's streak, from the runs kept (Antoine, 28 November 2026):
+    /// never a counter of its own, so it can't drift from them, and it goes
+    /// when they do.
+    public func runStreak(todayIndex: Int) -> Int {
+        PeachEngine.runStreak(days: Set(readRuns().keys.compactMap(Int.init)), today: todayIndex)
+    }
 
     /// A day's run, if it was played.
     public func runRecord(dayIndex: Int) -> RunRecord? {
