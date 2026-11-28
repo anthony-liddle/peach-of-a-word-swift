@@ -1085,6 +1085,16 @@ final class GameModel {
                 }
             }
         }
+        // **A seeded launch acts as Play** (28 November 2026). It skips the
+        // title onto today's board, as every UI test written before the start
+        // expects, so it shows the letters and today's run goes. `-coldStart
+        // 1` asks for the start instead. A run's own seed (`-timedRun`) and
+        // the title (`-showTitle 1`) leave the mark alone, so the run is
+        // offered as on a phone.
+        if TitleSchedule.skipsThisProcess, !UserDefaults.standard.bool(forKey: "coldStart"),
+           UserDefaults.standard.string(forKey: "timedRun") == nil {
+            showTodaysLetters()
+        }
         #endif
     }
 
