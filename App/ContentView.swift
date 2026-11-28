@@ -778,8 +778,13 @@ struct ContentView: View {
 
     /// The title shows today, so Play goes there, from a past board left open
     /// as well as from today's.
+    ///
+    /// **Play shows today's letters, so today's run goes,** before the title
+    /// steps aside (Antoine, 28 November 2026). With a run waiting, only once
+    /// End's question has ended it: Keep playing shows no letters.
     private func goToToday() {
         intoTheBasket {
+            model.showTodaysLetters()
             if model.isArchiveBoard {
                 Task {
                     await model.returnToToday()

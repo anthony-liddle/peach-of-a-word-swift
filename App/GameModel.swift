@@ -478,7 +478,8 @@ final class GameModel {
         runOffer = PeachEngine.runOffer(
             today: today, record: storage.runRecord(dayIndex: today),
             inFlight: storage.runInFlight(),
-            basketFinds: storage.outcome(dayIndex: today) != nil ? 1 : 0)
+            basketFinds: storage.outcome(dayIndex: today) != nil ? 1 : 0,
+            lettersShown: storage.lettersShown(dayIndex: today))
     }
 
     /// "Now", shiftable in debug builds by `-dayOffset N`.
@@ -2359,7 +2360,16 @@ extension GameModel {
         let today = Self.todayStorageIndex
         runOffer = PeachEngine.runOffer(
             today: today, record: storage.runRecord(dayIndex: today),
-            inFlight: storage.runInFlight(), basketFinds: todayStarted ? 1 : 0)
+            inFlight: storage.runInFlight(), basketFinds: todayStarted ? 1 : 0,
+            lettersShown: storage.lettersShown(dayIndex: today))
+    }
+
+    /// Play shows today's letters, and today's run goes (Antoine, 28 November
+    /// 2026): the mark is saved the moment they show, so no way back to the
+    /// title, and no relaunch, offers the run again that day.
+    func showTodaysLetters() {
+        storage.markLettersShown(dayIndex: Self.todayStorageIndex)
+        refreshRunOffer()
     }
 
     /// From the title's button: a run to start, the run waiting, paused, or

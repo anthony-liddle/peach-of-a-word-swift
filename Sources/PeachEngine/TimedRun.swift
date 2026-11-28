@@ -105,7 +105,8 @@ public struct RunInFlight: Codable, Equatable, Sendable {
 
 /// What the title's button offers today.
 public enum RunOffer: Equatable, Sendable {
-    /// No button: the basket started before a run was played.
+    /// No button: Play showed today's letters, or the basket has a find,
+    /// before a run was played.
     case none
     /// A run to start.
     case fresh
@@ -115,14 +116,19 @@ public enum RunOffer: Equatable, Sendable {
     case played(RunRecord)
 }
 
-/// The rule (Antoine, 24 November 2026, rule A): one run a day, on today's
-/// board, offered until the basket's first find. A run already played is
-/// shown, never replayed, and a run in flight waits to be resumed.
+/// The rule (Antoine, 28 November 2026, replacing 24 November's "until the
+/// basket's first find"): one run a day, on today's board, offered until Play
+/// shows today's letters, so every run is played cold. A run already played
+/// is shown, never replayed, and a run in flight waits to be resumed.
+///
+/// **A find counts as the letters shown too.** A basket can have finds with no
+/// mark: a phone that played today on 1.4 (128), which kept none, and updated
+/// the same day, or a basket brought from the website. Each saw the letters.
 public func runOffer(today: Int, record: RunRecord?, inFlight: RunInFlight?,
-                     basketFinds: Int, lettersShown: Bool = false) -> RunOffer {
+                     basketFinds: Int, lettersShown: Bool) -> RunOffer {
     if let record, record.day == today { return .played(record) }
     if let inFlight, inFlight.day == today { return .paused(remaining: inFlight.remaining) }
-    return basketFinds == 0 ? .fresh : .none
+    return basketFinds == 0 && !lettersShown ? .fresh : .none
 }
 
 /// The run's clock, as arithmetic on a monotonic time the caller supplies.

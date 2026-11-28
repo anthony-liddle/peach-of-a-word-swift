@@ -999,12 +999,24 @@ extension GameStorage {
         return true
     }
 
-    /// The day Play showed today's letters. 1.4 (128)'s rule keeps none: the
-    /// next commit keeps it.
-    public func markLettersShown(dayIndex: Int) {}
+    /// The day Play last showed today's letters (Antoine, 28 November 2026).
+    ///
+    /// **One day, the latest,** since only today's is ever asked. Its own key,
+    /// so it touches neither the basket's nor a run's. Saved the moment the
+    /// letters show, so no way back to the title and no relaunch offers the
+    /// run again that day.
+    static let lettersShownKey = "peach-of-a-word/letters-shown/v1"
 
-    /// Whether Play showed this day's letters. 1.4 (128)'s rule never asks.
-    public func lettersShown(dayIndex: Int) -> Bool { false }
+    /// Mark a day's letters shown, by Play.
+    public func markLettersShown(dayIndex: Int) {
+        store.set(try? JSONEncoder().encode(dayIndex), forKey: Self.lettersShownKey)
+    }
+
+    /// Whether Play showed this day's letters.
+    public func lettersShown(dayIndex: Int) -> Bool {
+        store.data(forKey: Self.lettersShownKey)
+            .flatMap { try? JSONDecoder().decode(Int.self, from: $0) } == dayIndex
+    }
 
     public func runInFlight() -> RunInFlight? {
         store.data(forKey: Self.runInFlightKey)
@@ -1301,14 +1313,14 @@ extension GameStorage {
         public func eraseAll() { storage.eraseAllForSeeding() }
     }
 
-    /// See `Seeding.eraseAll`. Removes the seven blobs outright rather than
+    /// See `Seeding.eraseAll`. Removes the eight blobs outright rather than
     /// writing empty ones, which is what a fresh install reads as. The
     /// remembered stage goes too, or a reset launch would draw the last test's,
     /// and so does the board in play, or it would open on the last test's past
     /// day.
     func eraseAllForSeeding() {
         for key in [Self.storageKey, Self.archiveKey, Self.outcomesKey, Self.stageKey,
-                    Self.boardKey, Self.runsKey, Self.runInFlightKey] {
+                    Self.boardKey, Self.runsKey, Self.runInFlightKey, Self.lettersShownKey] {
             store.set(nil, forKey: key)
         }
     }
