@@ -64,6 +64,8 @@ struct RunStreakTests {
         #expect(storage.runStreak(todayIndex: Self.today) == 0)
     }
 
+    // The seeds' erase is Debug only; on a phone, deleting the app erases.
+    #if DEBUG
     @Test("erasing everything clears it")
     func erasingClearsIt() {
         let storage = GameStorage(store: InMemoryStore())
@@ -72,6 +74,7 @@ struct RunStreakTests {
         storage.seeding.eraseAll()
         #expect(storage.runStreak(todayIndex: Self.today) == 0)
     }
+    #endif
 
     // MARK: Each day read on its own
 

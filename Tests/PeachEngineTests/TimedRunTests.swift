@@ -79,8 +79,11 @@ struct TimedRunTests {
                     GameStorage.runInFlightKey] {
             #expect(store.data(forKey: key) == nil, "the mark wrote \(key)")
         }
+        // The seeds' erase is Debug only; on a phone, deleting the app erases.
+        #if DEBUG
         storage.seeding.eraseAll()
         #expect(!storage.lettersShown(dayIndex: Self.today))
+        #endif
     }
 
     @Test("only a day's first run is kept")
