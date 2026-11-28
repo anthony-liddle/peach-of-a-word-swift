@@ -7,7 +7,7 @@ struct TitleActions {
     let play: () -> Void
     /// The calendar of past days.
     let pastDays: () -> Void
-    /// A day from the week, by storage day index.
+    /// A day from the week, by storage day index, today among them.
     let openDay: (Int) -> Void
     /// A past day, chosen for the player.
     let randomDay: () -> Void
@@ -105,8 +105,10 @@ struct TitleScreen: View {
                         HStack(alignment: .firstTextBaseline) { heading(inRow: true) }
                         VStack(alignment: .leading, spacing: 4) { heading(inRow: false) }
                     }
+                    // Today is today's board, not Play (Antoine, 28 November
+                    // 2026): it opens on the start while the run is offered.
                     WeekStrip(days: model.titleWeek(), ready: ready) { day in
-                        if day.isToday { actions.play() } else { actions.openDay(day.day) }
+                        actions.openDay(day.day)
                     }
                 }
                 .padding(.bottom, 16)

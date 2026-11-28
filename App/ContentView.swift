@@ -142,9 +142,6 @@ struct ContentView: View {
     /// waits, paused, and what End goes on to. See `intoTheBasket`.
     @State private var askingForBasket = false
     @State private var basketAfterEnd: (() -> Void)?
-    /// A way into the basket picked in Past days, taken once the sheet is down,
-    /// since the question can't be asked over it.
-    @State private var afterArchive: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -475,11 +472,7 @@ struct ContentView: View {
         // A sheet rather than a pushed screen, because there is no navigation
         // stack to push onto: the play surface has no chrome and the layout
         // budget has no room to grow any. See `ArchiveSheet`.
-        .sheet(item: $archivePresentation, onDismiss: {
-            let next = afterArchive
-            afterArchive = nil
-            next?()
-        }) { presentation in
+        .sheet(item: $archivePresentation) { presentation in
             GeometryReader { sheet in
                 ArchiveSheet(
                     width: sheet.size.width,
@@ -504,13 +497,10 @@ struct ContentView: View {
                                 Task { await model.openArchiveDay(storageDay: day) }
                             }
                         }
-                        // Today, with today's run waiting: End's question,
-                        // once the sheet is down. Otherwise straight on.
-                        if day == GameModel.todayStorageIndex, case .paused = model.runOffer {
-                            afterArchive = { intoTheBasket(open) }
-                        } else {
-                            open()
-                        }
+                        // Today, with today's run waiting, lands on the start,
+                        // saying the time left (Antoine, 28 November 2026,
+                        // answer 3): its Play asks End's question there.
+                        open()
                     },
                     onClose: { archivePresentation = nil }
                 )
@@ -726,17 +716,7 @@ struct ContentView: View {
     /// Every past board opens through `openArchiveDay`, the archive's one gate.
     private var titleActions: TitleActions {
         TitleActions(
-            play: {
-                // A phone that has never played sees How to play first, once,
-                // and its button goes on to the board. Judged here, at the tap,
-                // from the store.
-                if !HowToPlayFirstRun.seen, !model.hasAnyProgress {
-                    HowToPlayFirstRun.markSeen()
-                    howToPlay = .firstRun
-                } else {
-                    goToToday()
-                }
-            },
+            play: { playToday() },
             pastDays: { openArchive() },
             openDay: { day in
                 Task { if await model.openArchiveDay(storageDay: day) { leaveTitle() } }
@@ -751,17 +731,32 @@ struct ContentView: View {
                 howToPlay = .fromLink
             },
             settings: { settingsShown = true },
-            run: {
-                // A phone that has never played sees How to play first, once,
-                // from this button as from Play, and goes on to the run.
-                if !HowToPlayFirstRun.seen, !model.hasAnyProgress {
-                    HowToPlayFirstRun.markSeen()
-                    howToPlay = .firstRunThenRush
-                } else {
-                    openRush()
-                }
-            }
+            run: { rushToday() }
         )
+    }
+
+    /// Play, on the title or the start. A phone that has never played sees
+    /// How to play first, once, and its button goes on to the board. Judged
+    /// here, at the tap, from the store.
+    private func playToday() {
+        if !HowToPlayFirstRun.seen, !model.hasAnyProgress {
+            HowToPlayFirstRun.markSeen()
+            howToPlay = .firstRun
+        } else {
+            goToToday()
+        }
+    }
+
+    /// Peach rush, on the title or the start. A phone that has never played
+    /// sees How to play first, once, from this button as from Play, and goes
+    /// on to the run.
+    private func rushToday() {
+        if !HowToPlayFirstRun.seen, !model.hasAnyProgress {
+            HowToPlayFirstRun.markSeen()
+            howToPlay = .firstRunThenRush
+        } else {
+            openRush()
+        }
     }
 
     /// Peach rush, on today's board, from a past board left open as well.
@@ -796,8 +791,9 @@ struct ContentView: View {
         }
     }
 
-    /// Into today's basket, by any way in: Play, today in the week, today in
-    /// Past days, or a past board's way back to today.
+    /// Into today's basket, by Play, on the title or the start: the only way
+    /// that shows today's letters (Antoine, 28 November 2026). Every other
+    /// way onto today's board lands on the start.
     ///
     /// **The basket shows the run's letters, so a run waiting, paused, asks
     /// first,** with End's question (Antoine, 24 November), so Play can't end
@@ -1042,13 +1038,11 @@ struct ContentView: View {
         model.startUp ? .rejected(Vocabulary.startReady) : model.feedback
     }
 
-    /// The start's two buttons. Its Play is the title's: today's letters, and
-    /// today's run goes, with End's question first over a run waiting. Its
-    /// Peach rush opens the run, as the title's does.
+    /// The start's two buttons, the title's own: Play shows today's letters
+    /// and today's run goes, with End's question first over a run waiting,
+    /// and Peach rush opens the run.
     private var startChoice: some View {
-        StartChoice(model: model,
-                    onPlay: { intoTheBasket { model.showTodaysLetters() } },
-                    onRush: { model.openRun() })
+        StartChoice(model: model, onPlay: { playToday() }, onRush: { rushToday() })
     }
 
     /// The tier meter, and nothing else.
@@ -1083,7 +1077,9 @@ struct ContentView: View {
                     archiveDate: model.isArchiveBoard ? model.boardDate : nil,
                     onHome: { showTitle() },
                     onOpenArchive: { openArchive() },
-                    onReturnToToday: { intoTheBasket { Task { await model.returnToToday() } } }
+                    // Today's board, on the start while the run is offered
+                    // or waiting, where its Play asks End's question.
+                    onReturnToToday: { Task { await model.returnToToday() } }
                 )
                 #if DEBUG
                 .modifier(TopRowProbe(standing: standing, streak: model.streak,
