@@ -271,6 +271,11 @@ final class GameModel {
     /// What the title's button offers today. See `runOffer(today:...)`.
     private(set) var runOffer: RunOffer = .none
 
+    /// Peach rush's streak, from the runs kept (`GameStorage.runStreak`): to
+    /// yesterday while today's run is to come, and with it once kept. Read
+    /// with the offer, so it's current wherever the offer is.
+    private(set) var rushStreak = 0
+
     /// The start is up: today's board, with today's run offered or waiting
     /// and its letters not yet shown (Antoine, 28 November 2026). Blank tiles,
     /// with Play and Peach rush where the controls go.
@@ -497,6 +502,7 @@ final class GameModel {
             inFlight: storage.runInFlight(),
             basketFinds: storage.outcome(dayIndex: today) != nil ? 1 : 0,
             lettersShown: storage.lettersShown(dayIndex: today))
+        rushStreak = storage.runStreak(todayIndex: today)
     }
 
     /// "Now", shiftable in debug builds by `-dayOffset N`.
@@ -2400,6 +2406,7 @@ extension GameModel {
             today: today, record: storage.runRecord(dayIndex: today),
             inFlight: storage.runInFlight(), basketFinds: todayStarted ? 1 : 0,
             lettersShown: storage.lettersShown(dayIndex: today))
+        rushStreak = storage.runStreak(todayIndex: today)
     }
 
     /// Play shows today's letters, and today's run goes (Antoine, 28 November

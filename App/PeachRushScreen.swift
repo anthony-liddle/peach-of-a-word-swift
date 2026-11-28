@@ -337,6 +337,18 @@ struct PeachRushResult: View {
                     HStack(spacing: 28) { stats }
                     VStack(spacing: 10) { stats }
                 }
+                // Peach rush's streak, with this run in it.
+                if model.rushStreak > 0 {
+                    HStack(spacing: 5) {
+                        Image(systemName: "flame.fill")
+                        Text(counted(model.rushStreak, "day")).monospacedDigit()
+                    }
+                    .font(CuteFont.body(17, weight: "SemiBold", relativeTo: .body))
+                    .foregroundStyle(Cute.crownDeep)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Vocabulary.runStreakResult(model.rushStreak))
+                    .accessibilityIdentifier("RunResultStreak")
+                }
                 peach
                 if let best {
                     Text(Vocabulary.runBestWord(best.word, points: best.points))
@@ -469,6 +481,8 @@ struct PeachRushResult: View {
 struct TitleRunButton: View {
     let offer: RunOffer
     let ready: Bool
+    /// Peach rush's streak, shown after the detail from 1.
+    var streak = 0
     /// "TitleRun" on the title, "StartRush" on the start.
     var identifier = "TitleRun"
     let action: () -> Void
@@ -496,11 +510,26 @@ struct TitleRunButton: View {
         }
     }
 
-    /// What VoiceOver hears after the name.
+    /// What VoiceOver hears after the name: the button's words, then the
+    /// streak's.
     private var spoken: String {
-        switch offer {
+        let said = switch offer {
         case .paused(let remaining): Vocabulary.runPausedSpoken(runSpokenTime(remaining))
         default: line
+        }
+        return streak > 0 ? "\(said), \(Vocabulary.runStreakSpoken(streak))" : said
+    }
+
+    /// The streak: the basket streak's flame and the count, after the detail.
+    @ViewBuilder private var flame: some View {
+        if streak > 0 {
+            HStack(spacing: 3) {
+                Image(systemName: "flame.fill")
+                Text("\(streak)")
+            }
+            .font(CuteFont.body(14, weight: "SemiBold", relativeTo: .subheadline))
+            .foregroundStyle(Cute.crownDeep)
+            .monospacedDigit()
         }
     }
 
@@ -530,11 +559,15 @@ struct TitleRunButton: View {
                 HStack(spacing: 10) {
                     name
                     small(detail)
+                    flame
                 }
                 .lineLimit(1)
                 VStack(spacing: 1) {
                     name
-                    small(line)
+                    HStack(spacing: 8) {
+                        small(line)
+                        flame
+                    }
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -568,7 +601,8 @@ struct StartChoice: View {
         VStack(spacing: 10) {
             PeachRushButton(title: Vocabulary.titlePlay, identifier: "StartPlay", action: onPlay)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            TitleRunButton(offer: model.runOffer, ready: true, identifier: "StartRush", action: onRush)
+            TitleRunButton(offer: model.runOffer, ready: true, streak: model.rushStreak,
+                           identifier: "StartRush", action: onRush)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }

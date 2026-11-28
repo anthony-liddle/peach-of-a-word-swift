@@ -128,7 +128,8 @@ struct TitleScreen: View {
                 // Peach rush, under Play: offered before the basket's first
                 // find, and once played, its result.
                 if runShown {
-                    TitleRunButton(offer: model.runOffer, ready: ready, action: actions.run)
+                    TitleRunButton(offer: model.runOffer, ready: ready, streak: model.rushStreak,
+                                   action: actions.run)
                         .id(TitleFitAnchor.run)
                 }
             } extras: {

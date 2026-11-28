@@ -564,6 +564,11 @@ enum Vocabulary {
     static let startLine = "One run a day against the clock, before you see the letters. Every word you find goes into your \(container)."
     static let runPaused = "Paused."
 
+    /// Peach rush's streak (Antoine, 28 November 2026): spoken after the
+    /// button's own words, and on the result, as the basket's is on the title.
+    static func runStreakSpoken(_ days: Int) -> String { "streak, \(counted(days, "day"))" }
+    static func runStreakResult(_ days: Int) -> String { "\(runName) streak, \(counted(days, "day"))" }
+
     /// The run's buttons.
     static let runStart = "Start"
     static let runResume = "Resume"
