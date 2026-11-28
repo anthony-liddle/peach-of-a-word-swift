@@ -119,7 +119,7 @@ public enum RunOffer: Equatable, Sendable {
 /// board, offered until the basket's first find. A run already played is
 /// shown, never replayed, and a run in flight waits to be resumed.
 public func runOffer(today: Int, record: RunRecord?, inFlight: RunInFlight?,
-                     basketFinds: Int) -> RunOffer {
+                     basketFinds: Int, lettersShown: Bool = false) -> RunOffer {
     if let record, record.day == today { return .played(record) }
     if let inFlight, inFlight.day == today { return .paused(remaining: inFlight.remaining) }
     return basketFinds == 0 ? .fresh : .none

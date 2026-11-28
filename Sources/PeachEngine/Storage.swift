@@ -999,6 +999,13 @@ extension GameStorage {
         return true
     }
 
+    /// The day Play showed today's letters. 1.4 (128)'s rule keeps none: the
+    /// next commit keeps it.
+    public func markLettersShown(dayIndex: Int) {}
+
+    /// Whether Play showed this day's letters. 1.4 (128)'s rule never asks.
+    public func lettersShown(dayIndex: Int) -> Bool { false }
+
     public func runInFlight() -> RunInFlight? {
         store.data(forKey: Self.runInFlightKey)
             .flatMap { try? JSONDecoder().decode(RunInFlight.self, from: $0) }
