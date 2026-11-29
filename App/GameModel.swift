@@ -271,6 +271,28 @@ final class GameModel {
     /// What the title's button offers today. See `runOffer(today:...)`.
     private(set) var runOffer: RunOffer = .none
 
+    /// Peach rush's streak, from the runs kept (`GameStorage.runStreak`): to
+    /// yesterday while today's run is to come, and with it once kept. Read
+    /// with the offer, so it's current wherever the offer is.
+    private(set) var rushStreak = 0
+
+    /// The start is up: today's board, with today's run offered or waiting
+    /// and its letters not yet shown (Antoine, 28 November 2026). Blank tiles,
+    /// with Play and Peach rush where the controls go.
+    ///
+    /// **Worked out here, once,** so every way onto today's board gets the
+    /// start or the letters from it: Past days, Back to today, the week, a
+    /// relaunch onto the board, and a new day arriving under an open one. A
+    /// board that isn't today's never is: a past day's letters are others.
+    var startUp: Bool {
+        guard run == nil, puzzle != nil, !isArchiveBoard,
+              storageDayIndex == Self.todayStorageIndex else { return false }
+        switch runOffer {
+        case .fresh, .paused: return true
+        case .none, .played: return false
+        }
+    }
+
     /// Ticks the clock while a run is running.
     @ObservationIgnored private var runTicker: Task<Void, Never>?
 
@@ -478,7 +500,9 @@ final class GameModel {
         runOffer = PeachEngine.runOffer(
             today: today, record: storage.runRecord(dayIndex: today),
             inFlight: storage.runInFlight(),
-            basketFinds: storage.outcome(dayIndex: today) != nil ? 1 : 0)
+            basketFinds: storage.outcome(dayIndex: today) != nil ? 1 : 0,
+            lettersShown: storage.lettersShown(dayIndex: today))
+        rushStreak = storage.runStreak(todayIndex: today)
     }
 
     /// "Now", shiftable in debug builds by `-dayOffset N`.
@@ -1036,6 +1060,17 @@ final class GameModel {
                 Feel.completion()
             }
         }
+        // `-seedRuns 3` keeps a run on each of the three days before today,
+        // for Peach rush's streak. Before `-timedRun`, so today's run joins it.
+        let seededRuns = UserDefaults.standard.integer(forKey: "seedRuns")
+        if seededRuns > 0 {
+            for back in 1...seededRuns {
+                storage.recordRun(RunRecord(day: Self.todayStorageIndex - back, words: [], points: 0,
+                                            peachFound: false, endedEarly: false, secondsLeft: 0,
+                                            length: 90))
+            }
+            refreshRunOffer()
+        }
         // `-timedRun` lands a run in a chosen state. Before `-seedBoard`, so a
         // run can be played and then the basket seeded after it, the order
         // the rule allows. See `runTimedRunHook`.
@@ -1083,6 +1118,16 @@ final class GameModel {
                     addTile(rackOrder[position])
                 }
             }
+        }
+        // **A seeded launch acts as Play** (28 November 2026). It skips the
+        // title onto today's board, as every UI test written before the start
+        // expects, so it shows the letters and today's run goes. `-coldStart
+        // 1` asks for the start instead. A run's own seed (`-timedRun`) and
+        // the title (`-showTitle 1`) leave the mark alone, so the run is
+        // offered as on a phone.
+        if TitleSchedule.skipsThisProcess, !UserDefaults.standard.bool(forKey: "coldStart"),
+           UserDefaults.standard.string(forKey: "timedRun") == nil {
+            showTodaysLetters()
         }
         #endif
     }
@@ -2359,7 +2404,17 @@ extension GameModel {
         let today = Self.todayStorageIndex
         runOffer = PeachEngine.runOffer(
             today: today, record: storage.runRecord(dayIndex: today),
-            inFlight: storage.runInFlight(), basketFinds: todayStarted ? 1 : 0)
+            inFlight: storage.runInFlight(), basketFinds: todayStarted ? 1 : 0,
+            lettersShown: storage.lettersShown(dayIndex: today))
+        rushStreak = storage.runStreak(todayIndex: today)
+    }
+
+    /// Play shows today's letters, and today's run goes (Antoine, 28 November
+    /// 2026): the mark is saved the moment they show, so no way back to the
+    /// title, and no relaunch, offers the run again that day.
+    func showTodaysLetters() {
+        storage.markLettersShown(dayIndex: Self.todayStorageIndex)
+        refreshRunOffer()
     }
 
     /// From the title's button: a run to start, the run waiting, paused, or

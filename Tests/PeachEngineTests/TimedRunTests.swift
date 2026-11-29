@@ -16,24 +16,34 @@ struct TimedRunTests {
 
     // MARK: The rule
 
-    @Test("a fresh day offers a run, until the basket's first find")
-    func offeredUntilTheFirstFind() {
-        #expect(runOffer(today: Self.today, record: nil, inFlight: nil, basketFinds: 0) == .fresh)
-        #expect(runOffer(today: Self.today, record: nil, inFlight: nil, basketFinds: 1) == .none)
+    @Test("a fresh day offers a run, until Play shows its letters")
+    func offeredUntilTheLettersShow() {
+        #expect(runOffer(today: Self.today, record: nil, inFlight: nil, basketFinds: 0,
+                         lettersShown: false) == .fresh)
+        #expect(runOffer(today: Self.today, record: nil, inFlight: nil, basketFinds: 0,
+                         lettersShown: true) == .none)
+    }
+
+    /// A basket with a find saw the letters, mark or not: updated mid-day
+    /// from 1.4 (128), which kept no mark, or brought from the website.
+    @Test("a find still counts as the letters shown")
+    func aFindCountsAsShown() {
+        #expect(runOffer(today: Self.today, record: nil, inFlight: nil, basketFinds: 1,
+                         lettersShown: false) == .none)
     }
 
     @Test("a played run is shown, whatever the basket holds, and never offered again")
     func playedIsShown() {
         for finds in [0, 1, 60] {
-            #expect(runOffer(today: Self.today, record: Self.record, inFlight: nil, basketFinds: finds)
-                    == .played(Self.record))
+            #expect(runOffer(today: Self.today, record: Self.record, inFlight: nil, basketFinds: finds,
+                             lettersShown: finds > 0) == .played(Self.record))
         }
     }
 
     @Test("a run in flight waits to be resumed")
     func inFlightWaits() {
-        #expect(runOffer(today: Self.today, record: nil, inFlight: Self.waiting, basketFinds: 0)
-                == .paused(remaining: 48))
+        #expect(runOffer(today: Self.today, record: nil, inFlight: Self.waiting, basketFinds: 0,
+                         lettersShown: false) == .paused(remaining: 48))
     }
 
     @Test("another day's record or run in flight offers nothing of its own")
@@ -42,10 +52,39 @@ struct TimedRunTests {
         old.day -= 1
         var oldWaiting = Self.waiting
         oldWaiting.day -= 1
-        #expect(runOffer(today: Self.today, record: old, inFlight: oldWaiting, basketFinds: 0) == .fresh)
+        #expect(runOffer(today: Self.today, record: old, inFlight: oldWaiting, basketFinds: 0,
+                         lettersShown: false) == .fresh)
     }
 
     // MARK: The store
+
+    @Test("the day Play showed the letters is kept, for that day alone")
+    func theLettersShownMark() {
+        let store = InMemoryStore()
+        #expect(!GameStorage(store: store).lettersShown(dayIndex: Self.today))
+        GameStorage(store: store).markLettersShown(dayIndex: Self.today)
+        let relaunched = GameStorage(store: store)
+        #expect(relaunched.lettersShown(dayIndex: Self.today))
+        #expect(!relaunched.lettersShown(dayIndex: Self.today + 1))
+        #expect(!relaunched.lettersShown(dayIndex: Self.today - 1))
+    }
+
+    @Test("the mark touches none of the basket's or the run's keys, and erasing everything clears it")
+    func theMarkIsApart() {
+        let store = InMemoryStore()
+        let storage = GameStorage(store: store)
+        storage.markLettersShown(dayIndex: Self.today)
+        for key in [GameStorage.storageKey, GameStorage.archiveKey, GameStorage.outcomesKey,
+                    GameStorage.stageKey, GameStorage.boardKey, GameStorage.runsKey,
+                    GameStorage.runInFlightKey] {
+            #expect(store.data(forKey: key) == nil, "the mark wrote \(key)")
+        }
+        // The seeds' erase is Debug only; on a phone, deleting the app erases.
+        #if DEBUG
+        storage.seeding.eraseAll()
+        #expect(!storage.lettersShown(dayIndex: Self.today))
+        #endif
+    }
 
     @Test("only a day's first run is kept")
     func onlyTheFirstIsKept() {

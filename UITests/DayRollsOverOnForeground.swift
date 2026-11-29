@@ -42,7 +42,11 @@ final class DayRollsOverOnForeground: XCTestCase {
         // board was measuring the instrument. What yesterday's words do across
         // a rollover is asserted in `RolloverTests` against storage, which is
         // where that property actually lives.
-        app.launchArguments = ["-resetProgress", "1",
+        // A past board, fourteen days back, and the day after it on the way
+        // back: a failure prints both racks, and CI's tomorrow is a day Bea
+        // hasn't played.
+        // How to play seen, so the start's Play goes straight to the letters.
+        app.launchArguments = ["-resetProgress", "1", "-dayOffset", "-14", "-howToPlaySeen", "1",
                                "-dayOffsetOnResume", "1",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
@@ -54,6 +58,14 @@ final class DayRollsOverOnForeground: XCTestCase {
         XCTAssertFalse(before.isEmpty, "no rack letters read")
 
         backgroundAndReturn(app)
+
+        // The new day arrives on the start, since its run is offered (Antoine,
+        // 28 November 2026): none of its letters show, not even for a moment
+        // as the board is swapped. Play then shows them.
+        let startPlay = app.buttons["StartPlay"]
+        XCTAssertTrue(startPlay.waitForExistence(timeout: 20), "the new day didn't arrive on the start")
+        XCTAssertTrue(rackLetters(app).isEmpty, "the new day's letters showed before Play")
+        startPlay.tap()
 
         // The rack is the visible proof: a different day is a different source
         // word, so the eight letters change. Waiting rather than reading once,

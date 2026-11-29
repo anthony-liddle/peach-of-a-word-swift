@@ -977,9 +977,31 @@ extension GameStorage {
     /// each pause.
     static let runInFlightKey = "peach-of-a-word/run-in-flight/v1"
 
+    /// The runs, **each day decoded on its own.** Decoded whole, one record
+    /// that failed to decode read as no runs at all, and the next run kept
+    /// wrote a map of itself alone, losing every day before it. A record that
+    /// can't be read is left out, and goes at the next write; the web's save
+    /// reads its runs the same way.
     private func readRuns() -> [String: RunRecord] {
-        store.data(forKey: Self.runsKey)
-            .flatMap { try? JSONDecoder().decode([String: RunRecord].self, from: $0) } ?? [:]
+        guard let data = store.data(forKey: Self.runsKey),
+              let days = try? JSONDecoder().decode([String: OneRun].self, from: data)
+        else { return [:] }
+        return days.compactMapValues(\.record)
+    }
+
+    /// One day's record, or nil where it can't be read.
+    private struct OneRun: Decodable {
+        let record: RunRecord?
+        init(from decoder: Decoder) throws {
+            record = try? RunRecord(from: decoder)
+        }
+    }
+
+    /// Peach rush's streak, from the runs kept (Antoine, 28 November 2026):
+    /// never a counter of its own, so it can't drift from them, and it goes
+    /// when they do.
+    public func runStreak(todayIndex: Int) -> Int {
+        PeachEngine.runStreak(days: Set(readRuns().keys.compactMap(Int.init)), today: todayIndex)
     }
 
     /// A day's run, if it was played.
@@ -997,6 +1019,25 @@ extension GameStorage {
         guard let data = try? JSONEncoder().encode(runs) else { return false }
         store.set(data, forKey: Self.runsKey)
         return true
+    }
+
+    /// The day Play last showed today's letters (Antoine, 28 November 2026).
+    ///
+    /// **One day, the latest,** since only today's is ever asked. Its own key,
+    /// so it touches neither the basket's nor a run's. Saved the moment the
+    /// letters show, so no way back to the title and no relaunch offers the
+    /// run again that day.
+    static let lettersShownKey = "peach-of-a-word/letters-shown/v1"
+
+    /// Mark a day's letters shown, by Play.
+    public func markLettersShown(dayIndex: Int) {
+        store.set(try? JSONEncoder().encode(dayIndex), forKey: Self.lettersShownKey)
+    }
+
+    /// Whether Play showed this day's letters.
+    public func lettersShown(dayIndex: Int) -> Bool {
+        store.data(forKey: Self.lettersShownKey)
+            .flatMap { try? JSONDecoder().decode(Int.self, from: $0) } == dayIndex
     }
 
     public func runInFlight() -> RunInFlight? {
@@ -1294,14 +1335,14 @@ extension GameStorage {
         public func eraseAll() { storage.eraseAllForSeeding() }
     }
 
-    /// See `Seeding.eraseAll`. Removes the seven blobs outright rather than
+    /// See `Seeding.eraseAll`. Removes the eight blobs outright rather than
     /// writing empty ones, which is what a fresh install reads as. The
     /// remembered stage goes too, or a reset launch would draw the last test's,
     /// and so does the board in play, or it would open on the last test's past
     /// day.
     func eraseAllForSeeding() {
         for key in [Self.storageKey, Self.archiveKey, Self.outcomesKey, Self.stageKey,
-                    Self.boardKey, Self.runsKey, Self.runInFlightKey] {
+                    Self.boardKey, Self.runsKey, Self.runInFlightKey, Self.lettersShownKey] {
             store.set(nil, forKey: key)
         }
     }

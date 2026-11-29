@@ -142,9 +142,6 @@ struct ContentView: View {
     /// waits, paused, and what End goes on to. See `intoTheBasket`.
     @State private var askingForBasket = false
     @State private var basketAfterEnd: (() -> Void)?
-    /// A way into the basket picked in Past days, taken once the sheet is down,
-    /// since the question can't be asked over it.
-    @State private var afterArchive: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -384,8 +381,10 @@ struct ContentView: View {
         #endif
         // What a run left owed, a card it hasn't shown, opens on the first
         // screen after it ended, and is asked again whenever the screen, the
-        // board, the load or a card changes. See `GameModel.screenShown`.
-        .task(id: "\(titleShown) \(model.run == nil) \(model.storageDayIndex ?? -1) \(model.isReady) \(model.moment == nil)") {
+        // board, the load or a card changes. The start going is a change of
+        // screen too: End's question from its Play ends the run on the board,
+        // with no title or run screen between. See `GameModel.screenShown`.
+        .task(id: "\(titleShown) \(model.run == nil) \(model.storageDayIndex ?? -1) \(model.isReady) \(model.moment == nil) \(model.startUp)") {
             model.screenShown(basket: !titleShown && model.run == nil)
         }
         .sheet(item: $model.moment) { moment in
@@ -475,11 +474,7 @@ struct ContentView: View {
         // A sheet rather than a pushed screen, because there is no navigation
         // stack to push onto: the play surface has no chrome and the layout
         // budget has no room to grow any. See `ArchiveSheet`.
-        .sheet(item: $archivePresentation, onDismiss: {
-            let next = afterArchive
-            afterArchive = nil
-            next?()
-        }) { presentation in
+        .sheet(item: $archivePresentation) { presentation in
             GeometryReader { sheet in
                 ArchiveSheet(
                     width: sheet.size.width,
@@ -504,13 +499,10 @@ struct ContentView: View {
                                 Task { await model.openArchiveDay(storageDay: day) }
                             }
                         }
-                        // Today, with today's run waiting: End's question,
-                        // once the sheet is down. Otherwise straight on.
-                        if day == GameModel.todayStorageIndex, case .paused = model.runOffer {
-                            afterArchive = { intoTheBasket(open) }
-                        } else {
-                            open()
-                        }
+                        // Today, with today's run waiting, lands on the start,
+                        // saying the time left (Antoine, 28 November 2026,
+                        // answer 3): its Play asks End's question there.
+                        open()
                     },
                     onClose: { archivePresentation = nil }
                 )
@@ -726,17 +718,7 @@ struct ContentView: View {
     /// Every past board opens through `openArchiveDay`, the archive's one gate.
     private var titleActions: TitleActions {
         TitleActions(
-            play: {
-                // A phone that has never played sees How to play first, once,
-                // and its button goes on to the board. Judged here, at the tap,
-                // from the store.
-                if !HowToPlayFirstRun.seen, !model.hasAnyProgress {
-                    HowToPlayFirstRun.markSeen()
-                    howToPlay = .firstRun
-                } else {
-                    goToToday()
-                }
-            },
+            play: { playToday() },
             pastDays: { openArchive() },
             openDay: { day in
                 Task { if await model.openArchiveDay(storageDay: day) { leaveTitle() } }
@@ -751,17 +733,32 @@ struct ContentView: View {
                 howToPlay = .fromLink
             },
             settings: { settingsShown = true },
-            run: {
-                // A phone that has never played sees How to play first, once,
-                // from this button as from Play, and goes on to the run.
-                if !HowToPlayFirstRun.seen, !model.hasAnyProgress {
-                    HowToPlayFirstRun.markSeen()
-                    howToPlay = .firstRunThenRush
-                } else {
-                    openRush()
-                }
-            }
+            run: { rushToday() }
         )
+    }
+
+    /// Play, on the title or the start. A phone that has never played sees
+    /// How to play first, once, and its button goes on to the board. Judged
+    /// here, at the tap, from the store.
+    private func playToday() {
+        if !HowToPlayFirstRun.seen, !model.hasAnyProgress {
+            HowToPlayFirstRun.markSeen()
+            howToPlay = .firstRun
+        } else {
+            goToToday()
+        }
+    }
+
+    /// Peach rush, on the title or the start. A phone that has never played
+    /// sees How to play first, once, from this button as from Play, and goes
+    /// on to the run.
+    private func rushToday() {
+        if !HowToPlayFirstRun.seen, !model.hasAnyProgress {
+            HowToPlayFirstRun.markSeen()
+            howToPlay = .firstRunThenRush
+        } else {
+            openRush()
+        }
     }
 
     /// Peach rush, on today's board, from a past board left open as well.
@@ -778,8 +775,13 @@ struct ContentView: View {
 
     /// The title shows today, so Play goes there, from a past board left open
     /// as well as from today's.
+    ///
+    /// **Play shows today's letters, so today's run goes,** before the title
+    /// steps aside (Antoine, 28 November 2026). With a run waiting, only once
+    /// End's question has ended it: Keep playing shows no letters.
     private func goToToday() {
         intoTheBasket {
+            model.showTodaysLetters()
             if model.isArchiveBoard {
                 Task {
                     await model.returnToToday()
@@ -791,8 +793,9 @@ struct ContentView: View {
         }
     }
 
-    /// Into today's basket, by any way in: Play, today in the week, today in
-    /// Past days, or a past board's way back to today.
+    /// Into today's basket, by Play, on the title or the start: the only way
+    /// that shows today's letters (Antoine, 28 November 2026). Every other
+    /// way onto today's board lands on the start.
     ///
     /// **The basket shows the run's letters, so a run waiting, paused, asks
     /// first,** with End's question (Antoine, 24 November), so Play can't end
@@ -922,19 +925,29 @@ struct ContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
             // Feedback lives INSIDE the well now, not in a row of its own
             // beneath it. See `ComposingStick`.
-            ComposingStick(word: model.composedWord, feedback: model.feedback,
+            ComposingStick(word: model.composedWord, feedback: wellFeedback,
                                feedbackSeq: model.feedbackSeq, glint: model.glint,
                                onOpen: wellOpens)
                 .padding(.top, 12)
-            TypeCase(model: model, commitOnTouchDown: true)
+            TypeCase(model: model, commitOnTouchDown: true, hidden: model.startUp)
                 .padding(.top, 8)
 
-            Controls(model: model)
-                // 8 rather than 10. Taken off the gap above the block rather
-                // than out of the buttons: the utility pair stands at 46pt
-                // against a 44pt minimum target, so there are two points there
-                // and they are not the two points to spend.
+            if model.startUp {
+                // The start: Play and Peach rush where the controls go, and
+                // its line under them.
+                VStack(spacing: 10) {
+                    startChoice
+                    StartLine()
+                }
                 .padding(.top, 8)
+            } else {
+                Controls(model: model)
+                    // 8 rather than 10. Taken off the gap above the block rather
+                    // than out of the buttons: the utility pair stands at 46pt
+                    // against a 44pt minimum target, so there are two points there
+                    // and they are not the two points to spend.
+                    .padding(.top, 8)
+            }
 
             scrollingList
                 // The floor. Without it the list is the flexible element and
@@ -993,10 +1006,13 @@ struct ContentView: View {
         ScrollView {
             VStack(spacing: 14) {
                 header
-                ComposingStick(word: model.composedWord, feedback: model.feedback,
+                ComposingStick(word: model.composedWord, feedback: wellFeedback,
                                feedbackSeq: model.feedbackSeq, glint: model.glint,
                                onOpen: wellOpens, slideCancelsTap: false)
-                TypeCase(model: model, commitOnTouchDown: false)
+                TypeCase(model: model, commitOnTouchDown: false, hidden: model.startUp)
+                // The start's line scrolls with the tiles; its buttons pin
+                // where the controls do.
+                if model.startUp { StartLine() }
                 foundList
             }
             .padding(.horizontal, 18)
@@ -1007,7 +1023,9 @@ struct ContentView: View {
         // anything below the fold could only be reasoned about.
         .modifier(DebugScrollAnchor())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Controls(model: model)
+            Group {
+                if model.startUp { startChoice } else { Controls(model: model) }
+            }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 8)
                 // The page's own foot colour, carried through the home
@@ -1015,6 +1033,18 @@ struct ContentView: View {
                 // than as a panel laid over it.
                 .background(Cute.pageFoot.ignoresSafeArea(edges: .bottom))
         }
+    }
+
+    /// The well's line: the start's while it's up, otherwise the board's.
+    private var wellFeedback: GameModel.Feedback {
+        model.startUp ? .rejected(Vocabulary.startReady) : model.feedback
+    }
+
+    /// The start's two buttons, the title's own: Play shows today's letters
+    /// and today's run goes, with End's question first over a run waiting,
+    /// and Peach rush opens the run.
+    private var startChoice: some View {
+        StartChoice(model: model, onPlay: { playToday() }, onRush: { rushToday() })
     }
 
     /// The tier meter, and nothing else.
@@ -1049,7 +1079,9 @@ struct ContentView: View {
                     archiveDate: model.isArchiveBoard ? model.boardDate : nil,
                     onHome: { showTitle() },
                     onOpenArchive: { openArchive() },
-                    onReturnToToday: { intoTheBasket { Task { await model.returnToToday() } } }
+                    // Today's board, on the start while the run is offered
+                    // or waiting, where its Play asks End's question.
+                    onReturnToToday: { Task { await model.returnToToday() } }
                 )
                 #if DEBUG
                 .modifier(TopRowProbe(standing: standing, streak: model.streak,

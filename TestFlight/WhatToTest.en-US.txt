@@ -1,1 +1,1 @@
-With VoiceOver on, double-tap Pick word: you should hear the word and its points, "Not in the word list." or "Already found.", on the board and in Peach rush. A word found just as a run calls its time is still heard, before or after the call.
+Peach rush now counts the days in a row you play it. Tapping Play ends the day's run, even if you don't find a word. Opening today from Past days or Back to today shows Play and Peach rush first.
