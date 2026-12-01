@@ -1,1 +1,1 @@
-Peach rush now counts the days in a row you play it. Tapping Play ends the day's run, even if you don't find a word. Opening today from Past days or Back to today shows Play and Peach rush first.
+VoiceOver now says Peach rush's time in words, and no longer stops on the flame beside your streak or the dots between the word counts. Nothing else changes from the last build.
