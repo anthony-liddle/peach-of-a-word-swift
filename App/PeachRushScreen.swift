@@ -511,11 +511,13 @@ struct TitleRunButton: View {
     }
 
     /// What VoiceOver hears after the name: the button's words, then the
-    /// streak's.
+    /// streak's. Times in words, "1 minute 30 seconds on the clock", as the
+    /// run's own lines and the website's button say them, not "1:30".
     private var spoken: String {
         let said = switch offer {
+        case .none, .fresh: Vocabulary.runOnTheClock(runSpokenTime(length))
         case .paused(let remaining): Vocabulary.runPausedSpoken(runSpokenTime(remaining))
-        default: line
+        case .played: line
         }
         return streak > 0 ? "\(said), \(Vocabulary.runStreakSpoken(streak))" : said
     }

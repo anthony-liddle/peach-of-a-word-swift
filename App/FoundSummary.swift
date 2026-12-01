@@ -103,7 +103,9 @@ struct FoundSummary: View {
                     HStack(spacing: 6) {
                         ForEach(Array(Self.rungs.enumerated()), id: \.offset) { index, entry in
                             if index > 0 {
+                                // Seen, not said: VoiceOver stopped on each dot.
                                 Text("\u{00B7}").foregroundStyle(Cute.inkFaint)
+                                    .accessibilityHidden(true)
                             }
                             rungTally(entry.0, name: entry.1)
                         }
