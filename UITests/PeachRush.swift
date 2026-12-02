@@ -482,6 +482,25 @@ final class PeachRush: XCTestCase {
         XCTAssertFalse(after.staticTexts["RevealWord"].waitForExistence(timeout: 5), "the card opened a second time")
     }
 
+    // MARK: The button's time
+
+    /// Peach rush's button says its time in words, as the run's own lines and
+    /// the website's button do: "1 minute 30 seconds on the clock", or "3
+    /// minutes" with Longer clock, never "1:30". The same button is on the
+    /// title and on the start.
+    func testTheRunsButtonSaysItsTimeInWords() {
+        let app = launch(Self.pastBoard, title: true)
+        XCTAssertEqual(label(app.buttons["TitleRun"], "the title's Peach rush"),
+                       "Peach rush, 1 minute 30 seconds on the clock",
+                       "the title's Peach rush doesn't say its time in words")
+        app.terminate()
+
+        let longer = launch(Self.pastBoard + ["-coldStart", "1", "-longerClockOn", "1"])
+        XCTAssertEqual(label(longer.buttons["StartRush"], "the start's Peach rush"),
+                       "Peach rush, 3 minutes on the clock",
+                       "the start's Peach rush doesn't say Longer clock's time in words")
+    }
+
     // MARK: The streak
 
     /// Peach rush's streak (Antoine, 28 November 2026): the days in a row

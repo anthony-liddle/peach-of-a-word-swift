@@ -4,6 +4,8 @@ import XCTest
 /// whose percentage is written beside it, and the crown card's confetti,
 /// which is pictures falling. Each was an element VoiceOver could land on
 /// (vault, `reports/2026-11-25 Accessibility Labels.md`, findings 3 and 4).
+/// And the meter's flame beside its streak, and the dots between the
+/// basket's rarity counts, which VoiceOver read as stops of their own.
 ///
 /// Nothing here names a board's word, and every failure says what failed.
 final class HiddenFromVoiceOver: XCTestCase {
@@ -44,5 +46,41 @@ final class HiddenFromVoiceOver: XCTestCase {
             usleep(250_000)
         }
         XCTAssertEqual(most, 0, "VoiceOver could land on the confetti's pieces as they fell")
+    }
+
+    /// The meter's streak is read as its days, with no "Flame" stop before
+    /// them, and the basket's three rarity counts with no "·" stop between
+    /// them. Both were stops of their own on the start and the board. The
+    /// basket's streak comes from Bea's archive, so the flame is drawn.
+    func testTheMetersFlameAndTheTallysDotsAreNotElements() {
+        let pastBoard = ["-dayOffset", "-14"]
+        let seed = launch(pastBoard + ["-seedArchive", "bea", "-coldStart", "1"])
+        XCTAssertTrue(seed.buttons["StartRush"].waitForExistence(timeout: 90), "no start after the seed")
+        sleep(4)
+        seed.terminate()
+
+        let app = XCUIApplication()
+        app.launchArguments = pastBoard + ["-howToPlaySeen", "1", "-coldStart", "1", "-exposeSpokenMarks", "1"]
+        app.launch()
+        XCTAssertTrue(app.buttons["StartRush"].waitForExistence(timeout: 60), "no start")
+        // What's counted has to be on screen, or a count of none proves nothing.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9]+ days$'"))
+                        .firstMatch.waitForExistence(timeout: 10), "the meter shows no streak")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES '^[0-9]+ Mythic.*'"))
+                        .firstMatch.exists, "the basket shows no rarity counts")
+        let probe = app.staticTexts["DebugSpokenStops"]
+        XCTAssertTrue(probe.waitForExistence(timeout: 5), "no probe")
+        var dots = 0, flames = 0
+        for _ in 0..<8 {
+            let counts = probe.label.split(separator: " ").reduce(into: [String: Int]()) { out, field in
+                let pair = field.split(separator: "=")
+                if pair.count == 2 { out[String(pair[0])] = Int(pair[1]) ?? -1 }
+            }
+            dots = max(dots, counts["dots"] ?? -1)
+            flames = max(flames, counts["flames"] ?? -1)
+            usleep(250_000)
+        }
+        XCTAssertEqual(flames, 0, "VoiceOver could land on the meter's flame")
+        XCTAssertEqual(dots, 0, "VoiceOver could land on the dots between the rarity counts")
     }
 }

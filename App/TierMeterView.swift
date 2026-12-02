@@ -192,7 +192,10 @@ struct TierMeterView: View {
                     // A flame and a number said nothing about what it counted.
                     // The word is short enough to just print.
                     HStack(spacing: 3) {
+                        // Seen, not said: VoiceOver read it as "Flame, image",
+                        // a stop of its own before the days.
                         Image(systemName: "flame.fill")
+                            .accessibilityHidden(true)
                         Text(counted(streak, "day"))
                             .monospacedDigit()
                     }
