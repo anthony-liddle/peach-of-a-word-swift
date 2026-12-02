@@ -174,7 +174,7 @@ targets:
         # 1.3 was submitted on 2026-11-24 without the word flag, which ships in
         # 1.4, so it's 1.4 before any flag build: no 1.3 build carries the flag.
         # The flag then moved to 1.5, and 1.4 shipped Peach rush without it.
-        # 1.4 was approved and released as 1.4 (130), so it's 1.5.
+        # 1.4 was released on 2026-12-02 as 1.4 (130), so it's 1.5.
         MARKETING_VERSION: "1.5"
         # Build number, not version. App Store Connect permanently reserves
         # every value it has accepted, so this has to rise before each upload

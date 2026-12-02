@@ -90,9 +90,10 @@ TestFlight by.
 
 ### The version: 1.5 since 1.4 was released
 
-**1.4 was approved and released as build 1.4 (130),** from #158's merge, with
-Peach rush, its streak and Longer clock. So `project.yml` says 1.5, and every
-merge after this reaches TestFlight as 1.5.
+**1.4 was released on 2026-12-02, as build 1.4 (130),** live at 18:09 UTC by
+Apple's lookup data. It's #158's merge, with Peach rush, its streak and Longer
+clock. So `project.yml` says 1.5 from that day, and every merge after this
+reaches TestFlight as 1.5.
 
 **The word flag did not ship in 1.4.** It moved to 1.5 before 1.4 was
 submitted, so the section below, which says the flag goes in 1.4, was the plan
