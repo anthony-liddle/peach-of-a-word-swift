@@ -117,6 +117,7 @@ struct AppearanceContrastTests {
         Pair(fg: "accentDeep", bg: "paper", what: "deep pink on the page's top: the subline, links"),
         Pair(fg: "accentDeep", bg: "pageFoot", what: "deep pink on the page's foot"),
         Pair(fg: "paper", bg: "button", what: "every big pink button's label"),
+        Pair(fg: "button", bg: "paperDeep", what: "Peach rush's name on its outlined button"),
         Pair(fg: "paperDeep", bg: "accent", what: "the basket-full day's number"),
         Pair(fg: "crownDeep", bg: "paper", what: "the peach of a word, and the streaks, on the page's top"),
         Pair(fg: "crownDeep", bg: "pageFoot", what: "the peach of a word on the page's foot"),
