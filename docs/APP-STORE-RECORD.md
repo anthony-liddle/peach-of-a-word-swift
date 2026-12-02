@@ -88,6 +88,21 @@ App Store Connect will not accept it. Distribution runs through Xcode Cloud,
 which carries its own signing, and that is the only path a build reaches
 TestFlight by.
 
+### The version: 1.5 since 1.4 was released
+
+**1.4 was approved and released as build 1.4 (130),** from #158's merge, with
+Peach rush, its streak and Longer clock. So `project.yml` says 1.5, and every
+merge after this reaches TestFlight as 1.5.
+
+**The word flag did not ship in 1.4.** It moved to 1.5 before 1.4 was
+submitted, so the section below, which says the flag goes in 1.4, was the plan
+at the time and not what shipped. The flag's PRs, #150 and #151, merge only
+after this one, so no build carrying the flag is a 1.4 build.
+
+**This time the version moves after the release,** as it did for 1.1, 1.2 and
+1.3. Nothing for 1.5 merged while 1.4 was in review, so every 1.4 fix could
+ship with nothing from 1.5 under it, and no build was refused in between.
+
 ### The version: 1.4 since 1.3 was submitted
 
 **1.3 was submitted for review on 2026-11-24, without the word flag.** It ships
@@ -99,6 +114,9 @@ switch, and the flag goes in 1.4 (Antoine, 24 November). So `project.yml` says
 reason: so that no build carrying the flag is ever a 1.3 build, and 1.3's
 review stays on the build that was submitted. Every merge after this reaches
 TestFlight as 1.4.
+
+**Later, the flag moved to 1.5,** and 1.4 shipped without it. 1.5's section
+above has it.
 
 ### The version: 1.3 since 1.2 was approved
 
