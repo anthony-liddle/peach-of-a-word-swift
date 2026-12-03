@@ -1,0 +1,8 @@
+# The Xcode that builds the app, as `xcodebuild -version` prints it.
+#
+# Xcode Cloud's Default workflow is pinned to it in App Store Connect
+# (Environment, Xcode Version), and the GitHub jobs select it by path. Change
+# this file and that setting together, at the start of a version.
+# ci_scripts/check-xcode.sh fails any build where the two don't match.
+Xcode 27.2
+Build version 27B52

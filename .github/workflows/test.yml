@@ -595,10 +595,16 @@ jobs:
   # such a change touches is compiled, and a skipped job satisfies a required
   # check. If the plan itself fails, its scope is empty rather than `data`, so
   # this still runs: a broken planner cannot pass this check by skipping it.
+  #
+  # **The one job that builds with another Xcode on purpose,** so
+  # ci_post_clone.sh's check that this is the Xcode that ships is off here, by
+  # name. It still prints which Xcode it got.
   build-oldest-sdk:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.scope != 'data' }}
     runs-on: macos-15
+    env:
+      XCODE_VERSION_CHECK: 'off'
 
     steps:
       - uses: actions/checkout@v7

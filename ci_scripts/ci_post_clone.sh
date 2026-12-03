@@ -11,14 +11,15 @@
 #
 # What it does:
 #
-#   1. Regenerates PeachOfAWord.xcodeproj from project.yml.
-#   2. Sets the build number from CI_BUILD_NUMBER.
-#   3. Checks the committed package pins are where Xcode Cloud reads them.
+#   1. Checks the Xcode is the one named in ci_scripts/xcode-version.
+#   2. Regenerates PeachOfAWord.xcodeproj from project.yml.
+#   3. Sets the build number from CI_BUILD_NUMBER.
+#   4. Checks the committed package pins are where Xcode Cloud reads them.
 #
-# Step 1 is not an optimisation. The .xcodeproj is not in the repository, so a
+# Step 2 is not an optimisation. The .xcodeproj is not in the repository, so a
 # fresh clone has no project to build and this script is the only thing that
 # creates one. The one file of it that is committed, Package.resolved, is the
-# reason for step 3. It was committed for a while, which made it a second source of
+# reason for step 4. It was committed for a while, which made it a second source of
 # truth: change project.yml, forget to regenerate, and Cloud builds the stale
 # project without complaining. Regenerating here is what made dropping it safe.
 #
@@ -69,6 +70,34 @@ REPO_ROOT="${CI_PRIMARY_REPOSITORY_PATH:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$REPO_ROOT" || fail "cannot enter repository root: $REPO_ROOT"
 say "repository root: $(pwd)"
 [ -f project.yml ] || fail "no project.yml at $(pwd); wrong directory"
+
+# ---------------------------------------------------------------------------
+# The Xcode
+# ---------------------------------------------------------------------------
+#
+# First, before anything is fetched or generated. ci_scripts/xcode-version
+# names the Xcode that builds the app, and check-xcode.sh fails when this
+# isn't it.
+#
+# Two settings choose the Xcode, and a pull request can show neither: Xcode
+# Cloud's Default workflow, in App Store Connect, and the Xcode a GitHub
+# runner's image defaults to. Until 1.5 the pull requests' checks ran on Xcode
+# 26.6 while Xcode Cloud, left on "Latest Release", built TestFlight's builds
+# on 27.2, and nothing said so. With the version written down here, a drift on
+# either side fails the build by name instead of passing quietly.
+#
+# XCODE_VERSION_CHECK=off skips it, for `build-oldest-sdk`, the one job that
+# builds with an older Xcode on purpose. Nothing else sets it.
+if [ "${XCODE_VERSION_CHECK:-on}" = off ]; then
+  say "Xcode check off (XCODE_VERSION_CHECK=off): $(xcodebuild -version | tr '\n' ' ')"
+else
+  bash ci_scripts/check-xcode.sh | sed 's/^/[ci_post_clone] /' \
+    || fail "the running Xcode is not the one in ci_scripts/xcode-version.
+  On Xcode Cloud, it's set in App Store Connect: the Default workflow's
+  Environment, Xcode Version. On GitHub, .github/select-xcode.sh selects what
+  the file names. Move the file and the workflow together, and never move
+  either just to make this pass."
+fi
 
 # ---------------------------------------------------------------------------
 # XcodeGen
