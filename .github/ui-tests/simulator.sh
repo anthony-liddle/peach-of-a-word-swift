@@ -25,6 +25,7 @@
 #
 # The simulator is resolved rather than named, for the reason the workflow
 # gives: a name is a guess about a machine image that changes without notice.
+# `.github/iphone.sh` resolves it, on the runtime of the selected Xcode's SDK.
 # UDID in the environment overrides it, to try this on a chosen simulator.
 set -euo pipefail
 
@@ -32,8 +33,7 @@ PRODUCTS=${1:?usage: simulator.sh <Build/Products dir> [zone]}
 ZONE=${2:-}
 PLAN="$(dirname "$0")/plan.py"
 
-UDID=${UDID:-$(xcrun simctl list devices available \
-  | awk -F'[()]' '/^ *iPhone/ {print $2; exit}')}
+UDID=${UDID:-$("$(dirname "$0")/../iphone.sh")}
 if [ -z "$UDID" ]; then
   echo "no iPhone simulator available on this runner" >&2
   xcrun simctl list devices available >&2

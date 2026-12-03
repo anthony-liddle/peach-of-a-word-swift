@@ -83,14 +83,26 @@ jobs:
     # macos-latest: a runner image rolling forward to a new major Xcode is a
     # change to what this repo is tested against, and it should be a commit.
     #
-    # 26 because that is what actually ships this app: it matches Xcode Cloud
-    # and the machine it is developed on, so a green run here means the thing
-    # that reaches TestFlight compiles. The older SDK is covered by
-    # build-oldest-sdk below, which is a different question.
-    runs-on: macos-26
+    # **The Xcode that ships this app, named once.** `ci_scripts/xcode-version`
+    # says which, 27.2 (27B52), and Xcode Cloud's Default workflow is pinned to
+    # the same one, so a green run here means the thing that reaches TestFlight
+    # compiles. `xcode-27` is the image that carries it; `runs-on` only picks
+    # the image, whose default is another 27, so every macOS job but
+    # build-oldest-sdk selects the file's Xcode first, with
+    # `.github/select-xcode.sh`. `ci_post_clone.sh` fails a build on any other,
+    # here and on Xcode Cloud.
+    #
+    # Until 1.5 this was `macos-26`, chosen when 26 matched Xcode Cloud and the
+    # machine the app is developed on. Both had moved to 27.2 while the checks
+    # stayed on Xcode 26.6. The older SDK is covered by build-oldest-sdk below,
+    # which is a different question.
+    runs-on: xcode-27
 
     steps:
       - uses: actions/checkout@v7
+
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - name: Versions
         run: |
@@ -219,20 +231,21 @@ jobs:
   # the pull request that introduced the trap, rather than six builds later, and
   # it is the only check here that runs what Cloud runs.
   checkout-less-tests:
-    runs-on: macos-26
+    runs-on: xcode-27
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Versions
-        run: xcodebuild -version
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - name: Generate the Xcode project
         run: ./ci_scripts/ci_post_clone.sh
 
-      # The simulator, by UDID, found the way `ui-build` and
-      # `.github/ui-tests/simulator.sh` find theirs, rather than named: a name
-      # is a guess about a machine image that changes without notice.
+      # The simulator, by UDID, from `.github/iphone.sh`, as `ui-build` and
+      # `.github/ui-tests/simulator.sh` find theirs: the first iPhone on the
+      # runtime of the selected Xcode's SDK, rather than one named, since a
+      # name is a guess about a machine image that changes without notice.
       #
       # **Asked of `simctl` before `xcodebuild` looks for it, and waited for.**
       # On 5 November 2026 this job's `xcodebuild` waited 60 seconds for
@@ -251,8 +264,7 @@ jobs:
           echo "image ${ImageOS:-unknown} ${ImageVersion:-unknown}, $(xcode-select -p)"
           UDID=
           for try in $(seq 1 12); do
-            UDID=$(xcrun simctl list devices available \
-              | awk -F'[()]' '/^ *iPhone/ {print $2; exit}') || UDID=
+            UDID=$(.github/iphone.sh) || UDID=
             [ -n "$UDID" ] && break
             echo "no iPhone simulator listed yet, try $try of 12"
             sleep 10
@@ -263,8 +275,6 @@ jobs:
             xcrun simctl list runtimes >&2 || true
             exit 1
           fi
-          xcrun simctl list devices available | awk -v id="$UDID" \
-            '/^-- / {rt = $0} index($0, id) {sub(/^ +/, ""); print "using " $0 " " rt; exit}'
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       # Built while the checkout is intact, and into a derived data path outside
@@ -327,13 +337,13 @@ jobs:
   # Its own scheme, so this cannot accidentally pull the unit tests in or push
   # the UI tests into the app scheme that Xcode Cloud runs.
   ui-build:
-    runs-on: macos-26
+    runs-on: xcode-27
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Versions
-        run: xcodebuild -version
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - name: Generate the Xcode project
         run: ./ci_scripts/ci_post_clone.sh
@@ -341,8 +351,7 @@ jobs:
       - name: Build the UI tests
         run: |
           set -euo pipefail
-          UDID=$(xcrun simctl list devices available \
-            | awk -F'[()]' '/^ *iPhone/ {print $2; exit}')
+          UDID=$(.github/iphone.sh)
           [ -n "$UDID" ] || { echo "no iPhone simulator on this runner" >&2; exit 1; }
           .github/xcodebuild.sh build-for-testing \
             -project PeachOfAWord.xcodeproj \
@@ -388,7 +397,7 @@ jobs:
   # minutes. The result bundle is still kept, since that step runs always.
   ui-shard:
     needs: [plan, ui-build]
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     name: ui-shard-${{ matrix.shard }}
     strategy:
@@ -401,6 +410,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+
+      # The same Xcode the build was made with, and so its simulator runtime.
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - uses: actions/download-artifact@v8
         with:
@@ -518,12 +531,15 @@ jobs:
   # too: all three classes read the day, and `ArchiveBeaFirstOpen` the archive.
   ui-tests-off-utc:
     needs: ui-build
-    runs-on: macos-26
+    runs-on: xcode-27
     env:
       CLASSES: TodayIsTheLocalDate DayRollsOverOnForeground ArchiveBeaFirstOpen
 
     steps:
       - uses: actions/checkout@v7
+
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - uses: actions/download-artifact@v8
         with:
@@ -588,7 +604,7 @@ jobs:
   # than when the mistake is made.
   #
   # A separate job rather than a matrix on `test`, deliberately: a matrix would
-  # rename the status check to `test (macos-26)` and silently detach the
+  # rename the status check to `test (xcode-27)` and silently detach the
   # required check in branch protection.
   #
   # **Skipped for a data-only change, and only when the plan says so.** Nothing
