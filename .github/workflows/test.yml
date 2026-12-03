@@ -642,3 +642,42 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -disableAutomaticPackageResolution \
             build
+
+  # **Temporary, dropped before this pull request merges.** How long an iOS 26
+  # simulator runtime takes to download and boot on `xcode-27`, whose image
+  # has only iOS 27 runtimes, so whether one job keeps an iOS 26 runtime can be
+  # decided on its cost. One run, nothing else depends on it.
+  ios-26-runtime:
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
+
+      - name: The runtimes and the disk, before
+        run: |
+          xcrun simctl list runtimes
+          df -h /
+
+      - name: Download iOS 26.5, timed
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          xcodebuild -downloadPlatform iOS -buildVersion 26.5
+          echo "download and install took $(( $(date +%s) - start ))s"
+          xcrun simctl list runtimes
+          df -h /
+
+      - name: An iPhone on it, created and booted, timed
+        run: |
+          set -euo pipefail
+          RT=$(xcrun simctl list runtimes -j | python3 -c 'import json, sys
+          print([r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["identifier"].endswith("iOS-26-5") and r["isAvailable"]][0])')
+          start=$(date +%s)
+          UDID=$(xcrun simctl create "iPhone 17 Pro on 26.5" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$RT")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          echo "created and booted in $(( $(date +%s) - start ))s"
