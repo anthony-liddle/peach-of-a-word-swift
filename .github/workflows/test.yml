@@ -243,9 +243,9 @@ jobs:
         run: ./ci_scripts/ci_post_clone.sh
 
       # The simulator, by UDID, from `.github/iphone.sh`, as `ui-build` and
-      # `.github/ui-tests/simulator.sh` find theirs: the first iPhone on the
-      # runtime of the selected Xcode's SDK, rather than one named, since a
-      # name is a guess about a machine image that changes without notice.
+      # `.github/ui-tests/simulator.sh` find theirs: the iPhone named there, on
+      # the runtime of the selected Xcode's SDK. Named, so the test device
+      # changes only in a commit; missing, it fails listing what the image has.
       #
       # **Asked of `simctl` before `xcodebuild` looks for it, and waited for.**
       # On 5 November 2026 this job's `xcodebuild` waited 60 seconds for

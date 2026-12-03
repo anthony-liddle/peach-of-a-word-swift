@@ -23,10 +23,9 @@
 # step only if it ran nothing, which would mean the class was renamed and the
 # warm-up had quietly stopped warming.
 #
-# The simulator is resolved rather than named, for the reason the workflow
-# gives: a name is a guess about a machine image that changes without notice.
-# `.github/iphone.sh` resolves it, on the runtime of the selected Xcode's SDK.
-# UDID in the environment overrides it, to try this on a chosen simulator.
+# The simulator is the iPhone `.github/iphone.sh` names, on the runtime of the
+# selected Xcode's SDK. UDID in the environment overrides it: the iOS 26 job
+# passes the iPhone it created, and by hand it tries a chosen simulator.
 set -euo pipefail
 
 PRODUCTS=${1:?usage: simulator.sh <Build/Products dir> [zone]}
@@ -48,6 +47,14 @@ start=$(date +%s)
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 echo "booted in $(( $(date +%s) - start ))s"
+
+# The screen the tests will see, measured rather than assumed from the name:
+# Xcode 27's device profiles don't carry it.
+SHOT="${RUNNER_TEMP:-/tmp}/screen-$UDID.png"
+if xcrun simctl io "$UDID" screenshot "$SHOT" >/dev/null 2>&1; then
+  echo "screen $(sips -g pixelWidth -g pixelHeight "$SHOT" \
+    | awk '/pixelWidth/ {w = $2} /pixelHeight/ {h = $2} END {print w " by " h}') pixels"
+fi
 
 # `launchctl setenv` inside the simulator, because a job-level `TZ` does not
 # reach a simulator process. Both the app and the test runner inherit it,
