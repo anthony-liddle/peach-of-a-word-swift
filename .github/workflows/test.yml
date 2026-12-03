@@ -15,11 +15,19 @@ on:
     # which branch protection counts as passed, over the real run's result.
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
-# A second push to a PR makes the first run pointless. macOS runners are the
-# expensive kind, so cancel rather than queue.
+# **A second push to a pull request makes the first run pointless.** macOS
+# runners are the expensive kind, so a pull request's run is cancelled rather
+# than queued when a newer one starts.
+#
+# **Every push to `main` runs to the end,** in a group of its own (its commit).
+# Each is a TestFlight build, and the Submission Kit has `ui-smoke-ios-26`
+# green on the commit submitted, so each needs its result. Until #160 they
+# shared `main`'s group, and a second merge inside one run cancelled the first
+# commit's run (on 22 November 2026, 44986294932). Two merges close together
+# now run side by side, and their macOS jobs share the account's five.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
