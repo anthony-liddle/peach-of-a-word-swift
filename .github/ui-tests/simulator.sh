@@ -76,8 +76,21 @@ start=$(date +%s)
   -destination "id=$UDID" \
   -only-testing:"PeachOfAWordUITests/$(python3 "$PLAN" warm-up)" \
   -resultBundlePath "$WARM" > "$WARM.log" 2>&1 \
-  || { echo "the warm-up's test did not pass, which counts for nothing:"
-       grep -E ": error: " "$WARM.log" | cut -c1-300 | head -3; }
+  || warm_failed=1
+# **A failed warm-up always shows why.** Its errors if it printed any, and
+# otherwise the end of its log. Until #160 this only grepped for errors, and
+# a warm-up that failed without one ended the script on the grep's no-match,
+# under pipefail, before `warmed` below could say whether anything ran: the
+# shard failed with nothing to read.
+if [ -n "${warm_failed:-}" ]; then
+  echo "the warm-up's test did not pass, which counts for nothing:"
+  if grep -qE ": error: " "$WARM.log"; then
+    grep -E ": error: " "$WARM.log" | cut -c1-300 | head -3
+  else
+    echo "no error line; the end of its log:"
+    tail -n 30 "$WARM.log" | cut -c1-300
+  fi
+fi
 grep -E '^::warning' "$WARM.log" || true
 echo "warm-up session took $(( $(date +%s) - start ))s"
 python3 "$PLAN" warmed "$WARM"
