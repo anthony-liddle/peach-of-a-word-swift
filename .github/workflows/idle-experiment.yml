@@ -1,0 +1,110 @@
+name: idle-experiment
+
+# Throwaway, for #160: never merged, and the branch is deleted once read.
+#
+# 1. Whether the audio session is what makes the app slow to go idle after
+#    launch on iOS 27.2. The same three relaunch-heavy classes, which don't
+#    test sound and have nothing seasonal in them, three times on one iOS 27.2
+#    simulator: sound on, sound off, sound on. Sound goes off with `soundOn` in the simulator's global domain, which
+#    the game's `SoundSetting` reads when its own key is absent, and which
+#    `-resetProgress` doesn't clear. On, then off, then on, so a faster second
+#    pass can't be the warm caches of the first. Two signals: the time from
+#    session to idle, and the "UI unresponsiveness" runtime warning.
+# 2. Whether the reminder that `ReminderEndToEnd` waits for is delivered at all
+#    on iOS 27.2, read from the simulator's notification store while it runs.
+on:
+  push:
+    branches: [ci/idle-experiment]
+
+jobs:
+  idle-experiment:
+    runs-on: xcode-27
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 90
+    env:
+      CLASSES: WholeWordsAtEverySize PeachRushAtEverySize BackToTheTitle
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
+
+      # **#160's run 3 build, not a new one.** The same app code, and building
+      # here with Xcode 27.2 would print its warnings on the UI tests, which
+      # quote the costume tests' source lines. Kept three days from 3 December.
+      - uses: actions/download-artifact@v8
+        with:
+          name: ui-test-build
+          path: ${{ runner.temp }}
+          run-id: 47205825326
+          github-token: ${{ github.token }}
+
+      - name: Unpack the build
+        run: |
+          mkdir -p "$RUNNER_TEMP/dd/Build"
+          tar -C "$RUNNER_TEMP/dd/Build" -xzf "$RUNNER_TEMP/ui-test-build.tgz"
+
+      - name: Boot and warm the simulator
+        run: .github/ui-tests/simulator.sh "$RUNNER_TEMP/dd/Build/Products"
+
+      - name: Three passes, sound on, off, on
+        run: |
+          set -uo pipefail
+          XCTESTRUN=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
+          ONLY=()
+          for class in $CLASSES; do ONLY+=("-only-testing:PeachOfAWordUITests/$class"); done
+          pass() {
+            local label=$1 sound=$2
+            if [ "$sound" = off ]; then
+              xcrun simctl spawn "$UDID" defaults write -g soundOn -bool NO
+            else
+              xcrun simctl spawn "$UDID" defaults delete -g soundOn 2>/dev/null || true
+            fi
+            echo "== $label: global soundOn is $(xcrun simctl spawn "$UDID" defaults read -g soundOn 2>/dev/null || echo unset)"
+            .github/xcodebuild.sh test-without-building \
+              -xctestrun "$XCTESTRUN" \
+              -destination "id=$UDID" \
+              "${ONLY[@]}" \
+              -resultBundlePath ".build/$label.xcresult" > "$RUNNER_TEMP/$label.log" 2>&1
+            local rc=$?
+            echo "xcodebuild exit $rc"
+            python3 .github/idle-experiment/measure.py "$label" "$RUNNER_TEMP/$label.log" | tee -a "$RUNNER_TEMP/summary.txt"
+          }
+          pass 1-sound-on on
+          pass 2-sound-off off
+          pass 3-sound-on on
+          xcrun simctl spawn "$UDID" defaults delete -g soundOn 2>/dev/null || true
+          echo; echo "== summary"; cat "$RUNNER_TEMP/summary.txt"
+
+      - name: The reminder, watched in the notification store
+        if: ${{ !cancelled() }}
+        run: |
+          set -uo pipefail
+          XCTESTRUN=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
+          .github/idle-experiment/watch-notifications.sh "$UDID" 600 > "$RUNNER_TEMP/store.txt" 2>&1 &
+          WATCH=$!
+          echo "test starts $(date -u +%T)"
+          .github/xcodebuild.sh test-without-building \
+            -xctestrun "$XCTESTRUN" \
+            -destination "id=$UDID" \
+            -only-testing:PeachOfAWordUITests/ReminderEndToEnd \
+            -resultBundlePath .build/reminder.xcresult > "$RUNNER_TEMP/reminder.log" 2>&1
+          rc=$?
+          echo "test ends $(date -u +%T), xcodebuild exit $rc"
+          grep -E "Test Case .*(passed|failed|skipped)|: error: |ReminderEndToEnd:" "$RUNNER_TEMP/reminder.log" | cut -c1-300
+          wait "$WATCH"
+          echo "== the store"; cat "$RUNNER_TEMP/store.txt"
+
+      - name: Keep the result bundles and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: idle-experiment
+          path: |
+            .build/*.xcresult
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.txt
+          retention-days: 7
