@@ -406,7 +406,10 @@ jobs:
   ui-shard:
     needs: [plan, ui-build]
     runs-on: xcode-27
-    timeout-minutes: 60
+    # Temporary: 120 for one measurement run on #160, so a whole shard's time
+    # on `xcode-27` is seen rather than cut off at 60. Back to 60 before it
+    # merges, and #160 doesn't merge with any shard near its limit.
+    timeout-minutes: 120
     name: ui-shard-${{ matrix.shard }}
     strategy:
       fail-fast: false
