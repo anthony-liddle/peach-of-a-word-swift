@@ -1,1 +1,1 @@
-VoiceOver now says Peach rush's time in words, and no longer stops on the flame beside your streak or the dots between the word counts. Nothing else changes from the last build.
+Version 1.5. Nothing new to try in this one: it's the same as 1.4, under the next version number.
