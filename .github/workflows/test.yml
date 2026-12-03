@@ -643,13 +643,32 @@ jobs:
             -disableAutomaticPackageResolution \
             build
 
-  # **Temporary, dropped before this pull request merges.** How long an iOS 26
-  # simulator runtime takes to download and boot on `xcode-27`, whose image
-  # has only iOS 27 runtimes, so whether one job keeps an iOS 26 runtime can be
-  # decided on its cost. One run, nothing else depends on it.
-  ios-26-runtime:
+  # The smoke set on iOS 26, after every merge.
+  #
+  # **Every other UI job runs iOS 27.2,** the runtime of the SDK that builds
+  # the app, while many of its players are still on iOS 26. A push to `main` is
+  # a TestFlight build, so this runs once per build, before anything is
+  # submitted, and the Submission Kit's checklist has it green on the commit
+  # that is.
+  #
+  # **Not on pull requests, and not a required check.** The `xcode-27` image
+  # has no iOS 26. Downloading 26.5 (8.5 GB, about 2.5 minutes) and booting an
+  # iPhone on it for the first time (about 10.5 minutes) would add a sixth
+  # macOS job and ten minutes to every run, measured on #160.
+  #
+  # **The iPhone 17 Pro, named,** because the iPhone 18 Pro the other jobs use
+  # runs iOS 27 and later only; the 17 Pro is what the UI tests ran on until
+  # 1.5. Missing, this fails listing the iPhones this Xcode can make.
+  ui-smoke-ios-26:
+    needs: [plan, ui-build]
+    # Temporary: and on this pull request, once, so the job is proven before
+    # it can only run after a merge. Removed before merging.
+    if: github.event_name == 'push' || github.head_ref == 'ci/xcode-27-runner'
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      RUNTIME: '26.5'
+      IPHONE: iPhone 17 Pro
 
     steps:
       - uses: actions/checkout@v7
@@ -657,27 +676,73 @@ jobs:
       - name: Select the Xcode that ships
         run: .github/select-xcode.sh
 
-      - name: The runtimes and the disk, before
-        run: |
-          xcrun simctl list runtimes
-          df -h /
+      - uses: actions/download-artifact@v8
+        with:
+          name: ui-test-build
+          path: ${{ runner.temp }}
 
-      - name: Download iOS 26.5, timed
+      - name: Unpack the build
+        run: |
+          mkdir -p "$RUNNER_TEMP/dd/Build"
+          tar -C "$RUNNER_TEMP/dd/Build" -xzf "$RUNNER_TEMP/ui-test-build.tgz"
+
+      - name: Download iOS 26.5, and make the iPhone on it
         run: |
           set -euo pipefail
           start=$(date +%s)
-          xcodebuild -downloadPlatform iOS -buildVersion 26.5
-          echo "download and install took $(( $(date +%s) - start ))s"
-          xcrun simctl list runtimes
-          df -h /
+          xcodebuild -downloadPlatform iOS -buildVersion "$RUNTIME"
+          echo "downloaded and installed in $(( $(date +%s) - start ))s"
+          IDS=$(python3 - "$RUNTIME" "$IPHONE" <<'PY'
+          import json, subprocess, sys
+          version, name = sys.argv[1], sys.argv[2]
+          def simctl(kind):
+              out = subprocess.check_output(["xcrun", "simctl", "list", kind, "-j"])
+              return json.loads(out)[kind]
+          suffix = "SimRuntime.iOS-" + version.replace(".", "-")
+          runtimes = [r["identifier"] for r in simctl("runtimes")
+                      if r["identifier"].endswith(suffix) and r.get("isAvailable")]
+          types = simctl("devicetypes")
+          named = [t["identifier"] for t in types if t["name"] == name]
+          if not runtimes:
+              sys.exit("no iOS %s runtime after the download" % version)
+          if not named:
+              sys.exit("no %s in this Xcode. The iPhones it can make: %s. To test on"
+                       " another, change IPHONE in this job." % (name, ", ".join(
+                           t["name"] for t in types if t["name"].startswith("iPhone"))))
+          print(runtimes[0], named[0])
+          PY
+          )
+          read -r RT DT <<< "$IDS"
+          UDID=$(xcrun simctl create "$IPHONE" "$DT" "$RT")
+          echo "made $IPHONE ($UDID) on iOS $RUNTIME"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      - name: An iPhone on it, created and booted, timed
+      - name: Boot and warm the simulator
+        run: .github/ui-tests/simulator.sh "$RUNNER_TEMP/dd/Build/Products"
+
+      - name: The smoke set, on iOS 26.5
         run: |
           set -euo pipefail
-          RT=$(xcrun simctl list runtimes -j | python3 -c 'import json, sys
-          print([r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["identifier"].endswith("iOS-26-5") and r["isAvailable"]][0])')
-          start=$(date +%s)
-          UDID=$(xcrun simctl create "iPhone 17 Pro on 26.5" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$RT")
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b > /dev/null
-          echo "created and booted in $(( $(date +%s) - start ))s"
+          CLASSES=$(python3 .github/ui-tests/plan.py classes smoke.txt | tr '\n' ' ')
+          echo "CLASSES=$CLASSES" >> "$GITHUB_ENV"
+          echo "smoke set: $CLASSES"
+          ONLY=()
+          for class in $CLASSES; do ONLY+=("-only-testing:PeachOfAWordUITests/$class"); done
+          XCTESTRUN=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
+          .github/xcodebuild.sh test-without-building \
+            -xctestrun "$XCTESTRUN" \
+            -destination "id=$UDID" \
+            "${ONLY[@]}" \
+            -resultBundlePath .build/ui-smoke-ios-26.xcresult
+
+      - name: Every smoke test ran
+        if: ${{ !cancelled() }}
+        run: python3 .github/ui-tests/plan.py verify ios-26 .build/ui-smoke-ios-26.xcresult "$CLASSES"
+
+      - name: Keep the result bundle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-results-ios-26
+          path: .build/ui-smoke-ios-26.xcresult
+          retention-days: 7
