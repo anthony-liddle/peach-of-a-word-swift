@@ -1,1 +1,1 @@
-Version 1.5. Nothing new to try in this one: it's the same as 1.4, under the next version number.
+Version 1.5 again, with nothing new to try: this build changes only how the app is tested before it ships.
