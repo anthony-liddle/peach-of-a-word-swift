@@ -55,6 +55,9 @@ if xcrun simctl io "$UDID" screenshot "$SHOT" >/dev/null 2>&1; then
   echo "screen $(sips -g pixelWidth -g pixelHeight "$SHOT" \
     | awk '/pixelWidth/ {w = $2} /pixelHeight/ {h = $2} END {print w " by " h}') pixels"
 fi
+# And the machine under it, since images differ in what they run on: on #160's
+# first run, every launch took three times as long to idle on `xcode-27`.
+echo "runner $(sysctl -n hw.ncpu) cores, $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
 
 # `launchctl setenv` inside the simulator, because a job-level `TZ` does not
 # reach a simulator process. Both the app and the test runner inherit it,
