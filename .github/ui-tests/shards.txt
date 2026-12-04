@@ -4,53 +4,21 @@
 # class is on none or on two, or a line names a class that is gone, so a new
 # test class means a new line here (and in `data-only.txt`, if it reads data).
 #
-# **Balanced on time, not on count.** The seconds are each class's median over
-# five sharded runs of the whole suite on 29 October 2026, and are only used to
-# balance: nothing fails if they drift. Sharded times, not the single
-# simulator's, because the classes do not slow evenly: on shards
-# `LayoutBudget` took 675 to 865 seconds against a single-simulator median of
-# 552, while the suite as a whole ran 13% over, so a map balanced on the
-# single simulator left its shard 2 to 4 minutes behind the rest.
+# **Balanced on time, not on count.** The seconds are each class's time in one
+# sharded run of the whole suite on `xcode-27`, on iOS 27.2's iPhone 18 Pro:
+# #160's run 3, on 3 December 2026. They are only used to balance: nothing
+# fails if they drift. Sharded times, not a single simulator's, because the
+# classes don't slow evenly.
 #
-# **Two exceptions, which came after.** `WinterCostumesOnTheDay`'s 187 is its
-# one run on a single simulator, in #106's CI on 29 October, and
-# `BackToTheDayYouWereOn`'s 201 is its one run of seven tests on a local
-# iPhone 17 simulator on 5 November, added to the lightest shard rather than
-# rebalancing the map.
-# On a shard either may run over. Replace each with its sharded median once
-# there is one.
+# **Two are corrected for that run's failures.** `ReminderEndToEnd`'s 132 is
+# its pass on the same runtime the next day, in place of a 200-second wait
+# for a reminder that didn't come, and `AppearanceChoice`'s 135 leaves out a
+# launch that hung for about two minutes. One run, not a median: replace the
+# seconds with medians over several runs once there are some.
 #
-# **Two more, `KeyAtEverySize` and `AStartThatFails`,** came on 5 November:
-# their 63 and 6 are one local run each, on an iPhone SE. Replace them with
-# their sharded medians too.
-#
-# **And `SoundWithTheRingerOff`,** on 9 November: its 10 is one local run on an
-# iPhone 17 simulator, added to the lightest shard. Replace it the same way.
-#
-# **And `ShareFromTheCards`,** on 12 November: its 130 is one local run on an
-# iPhone 17 simulator, added to the lightest shard. Replace it the same way.
-#
-# **And `LengthCounts`,** on 21 November: its 32 is one local run on an iPhone
-# 17 Pro Max simulator, added to the lightest shard. Replace it the same way.
-#
-# **And `VibrationSwitch`,** on 21 November: its 26 is one local run on an
-# iPhone 17 Pro Max simulator, added to the lightest shard. Replace it the same
-# way.
-#
-# **And `WholeWordsAtEverySize`,** on 24 November: its 90 is one local run on
-# an iPhone SE simulator, added to the lightest shard. Replace it the same way.
-#
-# **And `PeachRush` and `PeachRushAtEverySize`,** on 24 November: their 185 and
-# 50 are one local run each on an iPhone SE simulator, added to shards 4 and 2,
-# the two lightest once `WholeWordsAtEverySize` was in. Replace them the same
-# way. `PeachRush` is 330 since 25 November, from SE runs of its 14 tests
-# once a run's words carried into the basket, its peach of a word's card was
-# owed to the next screen, and its two sounds played. Shard 4 stays its home:
-# moved to the lightest, shard 1, it would make that one the longest.
-#
-# **And `HiddenFromVoiceOver`,** on 25 November: its 16 is one local run on an
-# iPhone 17 Pro simulator, added to the lightest shard, 2. Replace it the same
-# way.
+# **Four shards of about 39 minutes of tests each.** Booting, warming up and
+# reporting add about 9 to 15 minutes, against the shard job's 75-minute limit
+# in `test.yml`.
 #
 # To rebalance, or to change the number of shards, update the seconds and
 # print a new map:
@@ -62,63 +30,63 @@
 # XCTest's order, whatever their order here.
 #
 # shard  class                              seconds
-1        LayoutBudget                       779
-1        ArchiveBeaFirstOpen                203
-1        RungSheetDefinitions               139
-1        RackShape                          23
-1        OneBeatPerFind                     22
-1        KeyAtEverySize                     63
-1        TransferFromTheWebPage             2
-1        LengthCounts                       32
-1        VibrationSwitch                    26
-1        WholeWordsAtEverySize              90
-2        ArchivePeachDays                   500
-2        DailyReminder                      145
-2        TitleAndTopRowAtEverySize          107
-2        BackToTheTitle                     95
-2        ARecordBelowItsBoard               60
-2        ExplainerReach                     58
-2        ArchiveEntry                       40
-2        FoundListHeading                   39
-2        ArchiveKeyLayout                   33
-2        DayRollsOverOnForeground           29
-2        TitleScreenAppears                 27
-2        FirstFindShove                     22
-2        TodayIsTheLocalDate                16
-2        SoundWithTheRingerOff              10
-2        ShareFromTheCards                  130
-2        PeachRushAtEverySize               50
-2        HiddenFromVoiceOver                16
-3        RackAtLargeText                    347
-3        MarkInTheWell                      179
-3        BackToTheDayYouWereOn              201
-3        MythicGlint                        117
-3        CostumeOnTheDay                    92
-3        ReminderEndToEnd                   90
-3        DefinitionReveal                   78
-3        ArchiveMonthPaging                 71
-3        LicencesList                       38
-3        ArchivePageOrder                   31
-3        SoundSwitch                        31
-3        ColophonDedication                 22
-3        FoundListHeaderRow                 20
-3        PrivacyLink                        20
-3        MeterGlyphPlacement                17
-3        MeterTopRung                       16
-4        DefinitionCardExits                314
-4        TapTheWell                         244
-4        WinterCostumesOnTheDay             187
-4        ArchiveGridMetrics                 86
-4        GrowingPeach                       86
-4        RackScrollTests                    62
-4        HowToPlayOnce                      43
-4        ArchiveSheetHeight                 42
-4        RevealButtonReach                  39
-4        ArchiveChevronScale                19
-4        CueAtEachMoment                    19
-4        ArchiveWayOut                      18
-4        MessageLineShove                   10
-4        AStartThatFails                    6
-4        AppearanceChoice                   45
-4        DaysFromTheWeb                     93
-4        PeachRush                          330
+1        PeachRush                          867
+1        WinterCostumesOnTheDay             272
+1        BackToTheTitle                     180
+1        MythicGlint                        172
+1        KeyAtEverySize                     155
+1        ReminderEndToEnd                   132
+1        DefinitionReveal                   126
+1        ArchiveSheetHeight                 89
+1        ShareFromTheCards                  74
+1        ArchiveKeyLayout                   53
+1        ArchiveWayOut                      49
+1        LengthCounts                       41
+1        CueAtEachMoment                    31
+1        MeterGlyphPlacement                31
+1        AStartThatFails                    29
+1        OneBeatPerFind                     26
+1        SoundWithTheRingerOff              14
+2        LayoutBudget                       794
+2        ArchivePeachDays                   583
+2        DefinitionCardExits                547
+2        TitleAndTopRowAtEverySize          179
+2        DaysFromTheWeb                     141
+2        DayRollsOverOnForeground           56
+2        FirstFindShove                     38
+3        BackToTheDayYouWereOn              630
+3        ArchiveBeaFirstOpen                327
+3        DailyReminder                      223
+3        CostumeOnTheDay                    157
+3        ExplainerReach                     154
+3        AppearanceChoice                   135
+3        ArchiveMonthPaging                 133
+3        ArchiveGridMetrics                 110
+3        RungSheetDefinitions               108
+3        LicencesList                       63
+3        HowToPlayOnce                      62
+3        SoundSwitch                        50
+3        RevealButtonReach                  45
+3        ArchiveChevronScale                39
+3        TitleScreenAppears                 39
+3        TodayIsTheLocalDate                25
+3        VibrationSwitch                    24
+3        MessageLineShove                   17
+4        RackAtLargeText                    603
+4        TapTheWell                         341
+4        MarkInTheWell                      254
+4        GrowingPeach                       160
+4        PeachRushAtEverySize               157
+4        WholeWordsAtEverySize              152
+4        ArchiveEntry                       118
+4        HiddenFromVoiceOver                102
+4        ARecordBelowItsBoard               90
+4        FoundListHeading                   85
+4        RackScrollTests                    72
+4        ColophonDedication                 46
+4        ArchivePageOrder                   41
+4        FoundListHeaderRow                 31
+4        PrivacyLink                        31
+4        MeterTopRung                       30
+4        RackShape                          26
+4        TransferFromTheWebPage             0

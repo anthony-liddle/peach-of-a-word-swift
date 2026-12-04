@@ -15,11 +15,19 @@ on:
     # which branch protection counts as passed, over the real run's result.
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
-# A second push to a PR makes the first run pointless. macOS runners are the
-# expensive kind, so cancel rather than queue.
+# **A second push to a pull request makes the first run pointless.** macOS
+# runners are the expensive kind, so a pull request's run is cancelled rather
+# than queued when a newer one starts.
+#
+# **Every push to `main` runs to the end,** in a group of its own (its commit).
+# Each is a TestFlight build, and the Submission Kit has `ui-smoke-ios-26`
+# green on the commit submitted, so each needs its result. Until #160 they
+# shared `main`'s group, and a second merge inside one run cancelled the first
+# commit's run (on 22 November 2026, 44986294932). Two merges close together
+# now run side by side, and their macOS jobs share the account's five.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -83,14 +91,26 @@ jobs:
     # macos-latest: a runner image rolling forward to a new major Xcode is a
     # change to what this repo is tested against, and it should be a commit.
     #
-    # 26 because that is what actually ships this app: it matches Xcode Cloud
-    # and the machine it is developed on, so a green run here means the thing
-    # that reaches TestFlight compiles. The older SDK is covered by
-    # build-oldest-sdk below, which is a different question.
-    runs-on: macos-26
+    # **The Xcode that ships this app, named once.** `ci_scripts/xcode-version`
+    # says which, 27.2 (27B52), and Xcode Cloud's Default workflow is pinned to
+    # the same one, so a green run here means the thing that reaches TestFlight
+    # compiles. `xcode-27` is the image that carries it; `runs-on` only picks
+    # the image, whose default is another 27, so every macOS job but
+    # build-oldest-sdk selects the file's Xcode first, with
+    # `.github/select-xcode.sh`. `ci_post_clone.sh` fails a build on any other,
+    # here and on Xcode Cloud.
+    #
+    # Until 1.5 this was `macos-26`, chosen when 26 matched Xcode Cloud and the
+    # machine the app is developed on. Both had moved to 27.2 while the checks
+    # stayed on Xcode 26.6. The older SDK is covered by build-oldest-sdk below,
+    # which is a different question.
+    runs-on: xcode-27
 
     steps:
       - uses: actions/checkout@v7
+
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - name: Versions
         run: |
@@ -219,20 +239,21 @@ jobs:
   # the pull request that introduced the trap, rather than six builds later, and
   # it is the only check here that runs what Cloud runs.
   checkout-less-tests:
-    runs-on: macos-26
+    runs-on: xcode-27
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Versions
-        run: xcodebuild -version
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - name: Generate the Xcode project
         run: ./ci_scripts/ci_post_clone.sh
 
-      # The simulator, by UDID, found the way `ui-build` and
-      # `.github/ui-tests/simulator.sh` find theirs, rather than named: a name
-      # is a guess about a machine image that changes without notice.
+      # The simulator, by UDID, from `.github/iphone.sh`, as `ui-build` and
+      # `.github/ui-tests/simulator.sh` find theirs: the iPhone named there, on
+      # the runtime of the selected Xcode's SDK. Named, so the test device
+      # changes only in a commit; missing, it fails listing what the image has.
       #
       # **Asked of `simctl` before `xcodebuild` looks for it, and waited for.**
       # On 5 November 2026 this job's `xcodebuild` waited 60 seconds for
@@ -251,8 +272,7 @@ jobs:
           echo "image ${ImageOS:-unknown} ${ImageVersion:-unknown}, $(xcode-select -p)"
           UDID=
           for try in $(seq 1 12); do
-            UDID=$(xcrun simctl list devices available \
-              | awk -F'[()]' '/^ *iPhone/ {print $2; exit}') || UDID=
+            UDID=$(.github/iphone.sh) || UDID=
             [ -n "$UDID" ] && break
             echo "no iPhone simulator listed yet, try $try of 12"
             sleep 10
@@ -263,8 +283,6 @@ jobs:
             xcrun simctl list runtimes >&2 || true
             exit 1
           fi
-          xcrun simctl list devices available | awk -v id="$UDID" \
-            '/^-- / {rt = $0} index($0, id) {sub(/^ +/, ""); print "using " $0 " " rt; exit}'
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       # Built while the checkout is intact, and into a derived data path outside
@@ -327,13 +345,13 @@ jobs:
   # Its own scheme, so this cannot accidentally pull the unit tests in or push
   # the UI tests into the app scheme that Xcode Cloud runs.
   ui-build:
-    runs-on: macos-26
+    runs-on: xcode-27
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Versions
-        run: xcodebuild -version
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - name: Generate the Xcode project
         run: ./ci_scripts/ci_post_clone.sh
@@ -341,8 +359,7 @@ jobs:
       - name: Build the UI tests
         run: |
           set -euo pipefail
-          UDID=$(xcrun simctl list devices available \
-            | awk -F'[()]' '/^ *iPhone/ {print $2; exit}')
+          UDID=$(.github/iphone.sh)
           [ -n "$UDID" ] || { echo "no iPhone simulator on this runner" >&2; exit 1; }
           .github/xcodebuild.sh build-for-testing \
             -project PeachOfAWord.xcodeproj \
@@ -371,8 +388,9 @@ jobs:
   # One shard of the UI tests: its classes from the map, on its own simulator.
   #
   # **Four shards is a measured choice,** not the most the plan allows. Each
-  # pays three to five minutes to download, boot and warm before its first
-  # test, and the free plan runs five macOS jobs at once across the account.
+  # pays minutes to download, boot and warm before its first test (three to
+  # five on `macos-26`, seven and more on `xcode-27`), and the free plan runs
+  # five macOS jobs at once across the account.
   # On 29 October 2026, push to every check green took 38.1 minutes with
   # three, 27.9 with four and 35.9 with five: three run too long each, and five
   # with `ui-tests-off-utc` are one job more than the five, so one shard waited
@@ -381,15 +399,19 @@ jobs:
   # `fail-fast: false`, so one shard failing does not cancel the others and
   # their results still say what passed.
   #
-  # **An hour, then the shard fails.** On 15 November 2026 xcodebuild hung on
-  # `main` while closing the app to relaunch it, and printed nothing more.
+  # **75 minutes, then the shard fails.** On 15 November 2026 xcodebuild hung
+  # on `main` while closing the app to relaunch it, and printed nothing more.
   # With no limit, GitHub's default would have held that runner for six
-  # hours. The longest passing shard in the 30 green runs before it took 47.8
-  # minutes. The result bundle is still kept, since that step runs always.
+  # hours. On `macos-26` the limit was an hour, against a longest passing
+  # shard of 47.8 minutes in 30 green runs. On `xcode-27` each launch takes
+  # longer to attach XCUITest to (iOS 27.2), and #160's run 3 on 3 December
+  # 2026 measured about 39 minutes of tests per shard once balanced, plus 9
+  # to 15 minutes outside them: 48 to 54 minutes, too near an hour. 75 leaves
+  # about 20. The result bundle is still kept, since that step runs always.
   ui-shard:
     needs: [plan, ui-build]
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: xcode-27
+    timeout-minutes: 75
     name: ui-shard-${{ matrix.shard }}
     strategy:
       fail-fast: false
@@ -401,6 +423,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+
+      # The same Xcode the build was made with, and so its simulator runtime.
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - uses: actions/download-artifact@v8
         with:
@@ -518,12 +544,15 @@ jobs:
   # too: all three classes read the day, and `ArchiveBeaFirstOpen` the archive.
   ui-tests-off-utc:
     needs: ui-build
-    runs-on: macos-26
+    runs-on: xcode-27
     env:
       CLASSES: TodayIsTheLocalDate DayRollsOverOnForeground ArchiveBeaFirstOpen
 
     steps:
       - uses: actions/checkout@v7
+
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
 
       - uses: actions/download-artifact@v8
         with:
@@ -588,17 +617,23 @@ jobs:
   # than when the mistake is made.
   #
   # A separate job rather than a matrix on `test`, deliberately: a matrix would
-  # rename the status check to `test (macos-26)` and silently detach the
+  # rename the status check to `test (xcode-27)` and silently detach the
   # required check in branch protection.
   #
   # **Skipped for a data-only change, and only when the plan says so.** Nothing
   # such a change touches is compiled, and a skipped job satisfies a required
   # check. If the plan itself fails, its scope is empty rather than `data`, so
   # this still runs: a broken planner cannot pass this check by skipping it.
+  #
+  # **The one job that builds with another Xcode on purpose,** so
+  # ci_post_clone.sh's check that this is the Xcode that ships is off here, by
+  # name. It still prints which Xcode it got.
   build-oldest-sdk:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.scope != 'data' }}
     runs-on: macos-15
+    env:
+      XCODE_VERSION_CHECK: 'off'
 
     steps:
       - uses: actions/checkout@v7
@@ -620,3 +655,107 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -disableAutomaticPackageResolution \
             build
+
+  # The smoke set on iOS 26, after every merge.
+  #
+  # **Every other UI job runs iOS 27.2,** the runtime of the SDK that builds
+  # the app, while many of its players are still on iOS 26. A push to `main` is
+  # a TestFlight build, so this runs once per build, before anything is
+  # submitted, and the Submission Kit's checklist has it green on the commit
+  # that is.
+  #
+  # **Not on pull requests, and not a required check.** The `xcode-27` image
+  # has no iOS 26. Downloading 26.5 (8.5 GB, about 2.5 minutes) and booting an
+  # iPhone on it for the first time (about 10.5 minutes) would add a sixth
+  # macOS job and ten minutes to every run, measured on #160.
+  #
+  # **The iPhone 17 Pro, named,** because the iPhone 18 Pro the other jobs use
+  # runs iOS 27 and later only; the 17 Pro is what the UI tests ran on until
+  # 1.5. Missing, this fails listing the iPhones this Xcode can make.
+  ui-smoke-ios-26:
+    needs: [plan, ui-build]
+    # Temporary: and on this pull request, once, so the job is proven before
+    # it can only run after a merge. Removed before merging.
+    if: github.event_name == 'push' || github.head_ref == 'ci/xcode-27-runner'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      RUNTIME: '26.5'
+      IPHONE: iPhone 17 Pro
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the Xcode that ships
+        run: .github/select-xcode.sh
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ui-test-build
+          path: ${{ runner.temp }}
+
+      - name: Unpack the build
+        run: |
+          mkdir -p "$RUNNER_TEMP/dd/Build"
+          tar -C "$RUNNER_TEMP/dd/Build" -xzf "$RUNNER_TEMP/ui-test-build.tgz"
+
+      - name: Download iOS 26.5, and make the iPhone on it
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          xcodebuild -downloadPlatform iOS -buildVersion "$RUNTIME"
+          echo "downloaded and installed in $(( $(date +%s) - start ))s"
+          IDS=$(python3 - "$RUNTIME" "$IPHONE" <<'PY'
+          import json, subprocess, sys
+          version, name = sys.argv[1], sys.argv[2]
+          def simctl(kind):
+              out = subprocess.check_output(["xcrun", "simctl", "list", kind, "-j"])
+              return json.loads(out)[kind]
+          suffix = "SimRuntime.iOS-" + version.replace(".", "-")
+          runtimes = [r["identifier"] for r in simctl("runtimes")
+                      if r["identifier"].endswith(suffix) and r.get("isAvailable")]
+          types = simctl("devicetypes")
+          named = [t["identifier"] for t in types if t["name"] == name]
+          if not runtimes:
+              sys.exit("no iOS %s runtime after the download" % version)
+          if not named:
+              sys.exit("no %s in this Xcode. The iPhones it can make: %s. To test on"
+                       " another, change IPHONE in this job." % (name, ", ".join(
+                           t["name"] for t in types if t["name"].startswith("iPhone"))))
+          print(runtimes[0], named[0])
+          PY
+          )
+          read -r RT DT <<< "$IDS"
+          UDID=$(xcrun simctl create "$IPHONE" "$DT" "$RT")
+          echo "made $IPHONE ($UDID) on iOS $RUNTIME"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Boot and warm the simulator
+        run: .github/ui-tests/simulator.sh "$RUNNER_TEMP/dd/Build/Products"
+
+      - name: The smoke set, on iOS 26.5
+        run: |
+          set -euo pipefail
+          CLASSES=$(python3 .github/ui-tests/plan.py classes smoke.txt | tr '\n' ' ')
+          echo "CLASSES=$CLASSES" >> "$GITHUB_ENV"
+          echo "smoke set: $CLASSES"
+          ONLY=()
+          for class in $CLASSES; do ONLY+=("-only-testing:PeachOfAWordUITests/$class"); done
+          XCTESTRUN=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
+          .github/xcodebuild.sh test-without-building \
+            -xctestrun "$XCTESTRUN" \
+            -destination "id=$UDID" \
+            "${ONLY[@]}" \
+            -resultBundlePath .build/ui-smoke-ios-26.xcresult
+
+      - name: Every smoke test ran
+        if: ${{ !cancelled() }}
+        run: python3 .github/ui-tests/plan.py verify ios-26 .build/ui-smoke-ios-26.xcresult "$CLASSES"
+
+      - name: Keep the result bundle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-results-ios-26
+          path: .build/ui-smoke-ios-26.xcresult
+          retention-days: 7

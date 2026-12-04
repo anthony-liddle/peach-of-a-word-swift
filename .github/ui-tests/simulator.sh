@@ -23,17 +23,16 @@
 # step only if it ran nothing, which would mean the class was renamed and the
 # warm-up had quietly stopped warming.
 #
-# The simulator is resolved rather than named, for the reason the workflow
-# gives: a name is a guess about a machine image that changes without notice.
-# UDID in the environment overrides it, to try this on a chosen simulator.
+# The simulator is the iPhone `.github/iphone.sh` names, on the runtime of the
+# selected Xcode's SDK. UDID in the environment overrides it: the iOS 26 job
+# passes the iPhone it created, and by hand it tries a chosen simulator.
 set -euo pipefail
 
 PRODUCTS=${1:?usage: simulator.sh <Build/Products dir> [zone]}
 ZONE=${2:-}
 PLAN="$(dirname "$0")/plan.py"
 
-UDID=${UDID:-$(xcrun simctl list devices available \
-  | awk -F'[()]' '/^ *iPhone/ {print $2; exit}')}
+UDID=${UDID:-$("$(dirname "$0")/../iphone.sh")}
 if [ -z "$UDID" ]; then
   echo "no iPhone simulator available on this runner" >&2
   xcrun simctl list devices available >&2
@@ -48,6 +47,17 @@ start=$(date +%s)
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 echo "booted in $(( $(date +%s) - start ))s"
+
+# The screen the tests will see, measured rather than assumed from the name:
+# Xcode 27's device profiles don't carry it.
+SHOT="${RUNNER_TEMP:-/tmp}/screen-$UDID.png"
+if xcrun simctl io "$UDID" screenshot "$SHOT" >/dev/null 2>&1; then
+  echo "screen $(sips -g pixelWidth -g pixelHeight "$SHOT" \
+    | awk '/pixelWidth/ {w = $2} /pixelHeight/ {h = $2} END {print w " by " h}') pixels"
+fi
+# And the machine under it, since images differ in what they run on: on #160's
+# first run, every launch took three times as long to idle on `xcode-27`.
+echo "runner $(sysctl -n hw.ncpu) cores, $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
 
 # `launchctl setenv` inside the simulator, because a job-level `TZ` does not
 # reach a simulator process. Both the app and the test runner inherit it,
@@ -69,8 +79,21 @@ start=$(date +%s)
   -destination "id=$UDID" \
   -only-testing:"PeachOfAWordUITests/$(python3 "$PLAN" warm-up)" \
   -resultBundlePath "$WARM" > "$WARM.log" 2>&1 \
-  || { echo "the warm-up's test did not pass, which counts for nothing:"
-       grep -E ": error: " "$WARM.log" | cut -c1-300 | head -3; }
+  || warm_failed=1
+# **A failed warm-up always shows why.** Its errors if it printed any, and
+# otherwise the end of its log. Until #160 this only grepped for errors, and
+# a warm-up that failed without one ended the script on the grep's no-match,
+# under pipefail, before `warmed` below could say whether anything ran: the
+# shard failed with nothing to read.
+if [ -n "${warm_failed:-}" ]; then
+  echo "the warm-up's test did not pass, which counts for nothing:"
+  if grep -qE ": error: " "$WARM.log"; then
+    grep -E ": error: " "$WARM.log" | cut -c1-300 | head -3
+  else
+    echo "no error line; the end of its log:"
+    tail -n 30 "$WARM.log" | cut -c1-300
+  fi
+fi
 grep -E '^::warning' "$WARM.log" || true
 echo "warm-up session took $(( $(date +%s) - start ))s"
 python3 "$PLAN" warmed "$WARM"
