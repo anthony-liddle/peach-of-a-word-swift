@@ -35,6 +35,11 @@ struct TierMeterView: View {
     /// Leaves a past board for the live daily.
     var onReturnToToday: () -> Void = {}
 
+    /// The most points this board can show: its score with every word on it
+    /// found. The top row is chosen by it, not by today's score, so it can't
+    /// change as the points grow. Nil holds today's score's width.
+    var widestScore: Int? = nil
+
     /// Off-page points can push the score past reachable. The bar fills to full
     /// and the named rank caps at the top; the overflow is the climb toward the
     /// completion peak, which this bar does not measure.
@@ -48,6 +53,37 @@ struct TierMeterView: View {
     /// the accessibility sizes. See the row.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var captionGrows: Bool { dynamicTypeSize.isAccessibilitySize && archiveDate != nil }
+
+    /// Whether the next rank takes a line of its own, under the caption row:
+    /// on today's board at the accessibility sizes. See the line.
+    private var nextOnItsOwnLine: Bool { dynamicTypeSize.isAccessibilitySize && archiveDate == nil }
+
+    /// Every name the top row can show: the six ranks and the crown.
+    private static let rankNames = Vocabulary.tierNames + [Vocabulary.crownName]
+
+    /// The most points the top row holds room for.
+    private var widestPoints: Int { max(widestScore ?? standing.score, standing.score) }
+
+    /// Every line the next rank can show: each rank above the first at its
+    /// threshold, and the top of the ladder.
+    private static let nextLines: [String] =
+        (1..<tiers.count).map { nextLine(Vocabulary.tierNames[$0], at: tiers[$0].threshold) }
+        + [Vocabulary.ladderPeak, Vocabulary.basketFull]
+
+    private static func nextLine(_ name: String, at threshold: Double) -> String {
+        "Next: \(name) at \(Int((threshold * 100).rounded()))%"
+    }
+
+    /// The next rank and how far it is, or the top of the ladder.
+    private var nextText: String {
+        if let next = standing.next {
+            return Self.nextLine(Vocabulary.tierNames[next.index], at: next.threshold)
+        }
+        // "Top rung" is enough. The explanation that the full set is the peak
+        // does not need to live here permanently; the completion card says it
+        // properly. "Basket full" only once it is.
+        return completed ? Vocabulary.basketFull : Vocabulary.ladderPeak
+    }
 
     /// Completion is the word-count peak above the named ladder. Once reached,
     /// the label holds the crown so the achievement stays visible while play
@@ -64,9 +100,46 @@ struct TierMeterView: View {
         Text(string).font(CuteFont.body(12, relativeTo: .caption))
     }
 
+    /// A rank's name in the top row's font.
+    private func rankLine(_ name: String) -> Text {
+        Text(name).font(CuteFont.display(18, relativeTo: .headline))
+    }
+
+    /// Points in the top row's font.
+    private func pointsLine(_ points: Int) -> some View {
+        Text(counted(points, "point"))
+            .font(CuteFont.body(15, weight: "Bold", relativeTo: .subheadline))
+            .monospacedDigit()
+    }
+
+    /// The rank's name over a hidden copy of every name it can show, so its
+    /// room is the widest name's and, stacked, the tallest's. See the top row.
+    private func rankSlot(stacked: Bool) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Self.rankNames, id: \.self) { name in
+                rankLine(name)
+                    .fixedSize(horizontal: false, vertical: stacked)
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+            rankText
+                .fixedSize(horizontal: false, vertical: stacked)
+        }
+    }
+
+    /// The points over a hidden copy of the most this board can show, so
+    /// their room is the widest the points will be. See the top row.
+    private var pointsSlot: some View {
+        ZStack(alignment: .trailing) {
+            pointsLine(widestPoints)
+                .hidden()
+                .accessibilityHidden(true)
+            pointsText
+        }
+    }
+
     private var rankText: some View {
-        Text(label)
-            .font(CuteFont.display(18, relativeTo: .headline))
+        rankLine(label)
             // The peach's colour as text is `crownDeep`: `crown` is a
             // fill, 1.89:1 on the page (`LightContrastTests`).
             .foregroundStyle(completed ? Cute.crownDeep : Cute.ink)
@@ -124,17 +197,30 @@ struct TierMeterView: View {
             // the whole width, and a line breaks only at a space. Where the row
             // fits, it's the row, as it always was. `WholeWordsAtEverySize`
             // holds both.
+            //
+            // **Chosen by the widest it can be at any rank, and as tall as the
+            // tallest.** The name changes mid-game and the points grow with
+            // every find. Chosen by today's, reaching Sweet moved the board up
+            // 44 points at AX3 on an SE, where "Sweet" and its points share a
+            // line and "Ripening" and its points don't, and reaching the top
+            // rank moved it down by up to 91 points on an iPhone 16, where
+            // "Perfectly Peachy" takes a second line (4 December 2026). A board
+            // that jumps as a find takes a player up a rank can put their next
+            // tap on the wrong tile. So the row is chosen by the longest name,
+            // the crown's included, beside the most points this board can
+            // show, and stacked, the name's room is the tallest name's: when
+            // the rank changes, nothing below moves, and the board stays fixed
+            // or scrolling as it was. `RankChangeHoldsTheBoard` holds it.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) {
-                    rankText
+                    rankSlot(stacked: false)
                     Spacer(minLength: 8)
-                    pointsText
+                    pointsSlot
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    rankText
-                        .fixedSize(horizontal: false, vertical: true)
+                    rankSlot(stacked: true)
                     // Trailing, so the calendar keeps its corner.
-                    pointsText
+                    pointsSlot
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
@@ -164,86 +250,138 @@ struct TierMeterView: View {
             // the fixed layout, with this row on one line as before. Below the
             // accessibility sizes it's the one line `LayoutBudget` prices,
             // unchanged. `WholeTextAtTheLargestSize` holds it whole.
-            HStack(spacing: 8) {
-                Text("\(percent)%")
-                    .monospacedDigit()
-                Group {
-                    if archiveDate != nil {
-                        // Yields. Three tenants do not fit one reserved
-                        // line at XXXL, and this is the one the bar
-                        // directly above already says.
-                        EmptyView()
-                    } else if let next = standing.next {
-                        Text("Next: \(Vocabulary.tierNames[next.index]) at \(Int((next.threshold * 100).rounded()))%")
-                    } else {
-                        // "Top rung" is enough. The explanation that the full
-                        // set is the peak does not need to live here
-                        // permanently; the completion card says it properly.
-                        // "Basket full" only once it is.
-                        Text(completed ? Vocabulary.basketFull : Vocabulary.ladderPeak)
-                    }
-                }
-                Spacer(minLength: 4)
-                if let archiveDate {
-                    // The date and the way back live in the caption's own row.
-                    //
-                    // **A row of their own was built first, then measured out of
-                    // existence.** `LayoutBudget.testArchiveSweep` priced it at
-                    // 24.5, 27.5 and 22.5 points on an iPhone SE 3, taking the
-                    // list from 150.00 to 125.50 at L and from 86.50 at XXXL
-                    // into the scrolling fallback. XXXL has about sixteen points
-                    // of slack and one line of text at that size already costs
-                    // sixteen, so a second text row does not fit on that phone
-                    // at all: the shape asked for does not exist there.
-                    //
-                    // This row is reserved height already paid for, and on an
-                    // archive board its other two tenants are idle: a streak has
-                    // nothing to do with a past board, and the next rank is
-                    // legible from the bar directly above. So the date and the
-                    // way back take space rather than adding it, and the fixed
-                    // layout keeps every size it had.
-                    let date = archiveDate.formatted(.dateTime.weekday(.abbreviated)
-                        .day().month(.abbreviated))
-                    Text(date)
-                        .accessibilityIdentifier("ArchiveDateRow")
-                        .probingWholeText("date", date, floor: 0.6) { captionText($0) }
-                    Spacer(minLength: 6)
-                    Button(action: onReturnToToday) {
-                        Text(Vocabulary.backToToday)
-                            .foregroundStyle(Cute.accentDeep)
-                            .probingWholeText("today", Vocabulary.backToToday, floor: 0.6) {
-                                captionText($0)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                } else if streak > 0 {
-                    // A flame and a number said nothing about what it counted.
-                    // The word is short enough to just print.
-                    HStack(spacing: 3) {
-                        // Seen, not said: VoiceOver read it as "Flame, image",
-                        // a stop of its own before the days.
-                        Image(systemName: "flame.fill")
-                            .accessibilityHidden(true)
-                        Text(counted(streak, "day"))
-                            .monospacedDigit()
-                    }
-                    // As the title's streak: text, so `crownDeep`, not the fill.
-                    .foregroundStyle(Cute.crownDeep)
-                }
+            captionRow(nextInRow: !nextOnItsOwnLine)
+
+            // **The next rank on a line of its own, on today's board at the
+            // accessibility sizes, as tall as its longest line.** In the row
+            // with the percentage and the streak it was cut from AX3 up on the
+            // SE and the iPhone 16: "Next: Sweet at 6…" and "Next: Perfectly
+            // P…" (4 December 2026). Here it has the whole width and two lines,
+            // and its room is the longest line's at every rank, so a find that
+            // takes the rank up doesn't move the board: on its own, "Next:
+            // Sweet at 60%" took one line where "Next: Perfectly Peachy at
+            // 80%" took two, and reaching Sweet moved everything under it 40
+            // to 52 points. Below the accessibility sizes it stays in the row.
+            if nextOnItsOwnLine {
+                nextOwnLine
             }
-            .lineLimit(captionGrows ? 2 : 1)
-            .minimumScaleFactor(0.6)
-            // Fixed below the accessibility sizes, at least that tall at them.
-            .frame(height: captionGrows ? nil : captionHeight)
-            .frame(minHeight: captionGrows ? captionHeight : nil)
-            .font(CuteFont.body(12, relativeTo: .caption))
-            .foregroundStyle(Cute.inkFaint)
         }
         // The button is lifted out of the combined element, or it becomes a
         // fragment of one long label with no way to activate it. `MessageLine`
         // and the rack both record the same trap: a container that combines its
         // children swallows anything tappable inside it.
         .accessibilityElement(children: .contain)
+    }
+
+    /// The caption row: the percentage, the next rank and the streak, or on a
+    /// past board the percentage, the date and the way back.
+    private func captionRow(nextInRow: Bool) -> some View {
+        HStack(spacing: 8) {
+            // Where the row may take a second line, the percentage holds the
+            // room of its widest, so the row can't take that line mid-game as
+            // the percentage grows.
+            ZStack(alignment: .leading) {
+                if captionGrows {
+                    Text("100%").hidden().accessibilityHidden(true)
+                }
+                Text("\(percent)%")
+            }
+            .monospacedDigit()
+            Group {
+                if archiveDate != nil {
+                    // Yields. Three tenants do not fit one reserved
+                    // line at XXXL, and this is the one the bar
+                    // directly above already says.
+                    EmptyView()
+                } else if nextInRow {
+                    Text(nextText)
+                } else {
+                    // On its own line, under this row.
+                    EmptyView()
+                }
+            }
+            Spacer(minLength: 4)
+            if let archiveDate {
+                // The date and the way back live in the caption's own row.
+                //
+                // **A row of their own was built first, then measured out of
+                // existence.** `LayoutBudget.testArchiveSweep` priced it at
+                // 24.5, 27.5 and 22.5 points on an iPhone SE 3, taking the
+                // list from 150.00 to 125.50 at L and from 86.50 at XXXL
+                // into the scrolling fallback. XXXL has about sixteen points
+                // of slack and one line of text at that size already costs
+                // sixteen, so a second text row does not fit on that phone
+                // at all: the shape asked for does not exist there.
+                //
+                // This row is reserved height already paid for, and on an
+                // archive board its other two tenants are idle: a streak has
+                // nothing to do with a past board, and the next rank is
+                // legible from the bar directly above. So the date and the
+                // way back take space rather than adding it, and the fixed
+                // layout keeps every size it had.
+                let date = archiveDate.formatted(.dateTime.weekday(.abbreviated)
+                    .day().month(.abbreviated))
+                Text(date)
+                    .accessibilityIdentifier("ArchiveDateRow")
+                    .probingWholeText("date", date, floor: 0.6) { captionText($0) }
+                Spacer(minLength: 6)
+                Button(action: onReturnToToday) {
+                    Text(Vocabulary.backToToday)
+                        .foregroundStyle(Cute.accentDeep)
+                        .probingWholeText("today", Vocabulary.backToToday, floor: 0.6) {
+                            captionText($0)
+                        }
+                }
+                .buttonStyle(.plain)
+            } else if streak > 0 {
+                streakLabel(streak)
+            }
+        }
+        .lineLimit(captionGrows ? 2 : 1)
+        .minimumScaleFactor(0.6)
+        // Fixed below the accessibility sizes, at least that tall at them.
+        .frame(height: captionGrows ? nil : captionHeight)
+        .frame(minHeight: captionGrows ? captionHeight : nil)
+        .font(CuteFont.body(12, relativeTo: .caption))
+        .foregroundStyle(Cute.inkFaint)
+    }
+
+    /// The streak, as a flame and the days.
+    private func streakLabel(_ days: Int) -> some View {
+        // A flame and a number said nothing about what it counted.
+        // The word is short enough to just print.
+        HStack(spacing: 3) {
+            // Seen, not said: VoiceOver read it as "Flame, image",
+            // a stop of its own before the days.
+            Image(systemName: "flame.fill")
+                .accessibilityHidden(true)
+            Text(counted(days, "day"))
+                .monospacedDigit()
+        }
+        // As the title's streak: text, so `crownDeep`, not the fill.
+        .foregroundStyle(Cute.crownDeep)
+    }
+
+    /// The next rank on its own line, drawn over a hidden copy of every line
+    /// it can show: two lines and the 0.6 floor, at the height of its longest
+    /// line whatever the rank.
+    private var nextOwnLine: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Self.nextLines, id: \.self) { line in
+                Text(line)
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+            Text(nextText)
+                .probingWholeText("next", nextText, floor: 0.6) { captionText($0) }
+                .accessibilityIdentifier("NextRankLine")
+        }
+        .lineLimit(2)
+        .minimumScaleFactor(0.6)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .font(CuteFont.body(12, relativeTo: .caption))
+        .foregroundStyle(Cute.inkFaint)
     }
 
     /// Width held back on the top row so the overlay has somewhere to sit.
@@ -429,6 +567,7 @@ struct TopRowProbe: ViewModifier {
     let standing: TierStanding
     let streak: Int
     let archiveDate: Date?
+    let widestScore: Int?
     @Binding var real: CGFloat
     @Binding var bare: CGFloat
 
@@ -437,7 +576,8 @@ struct TopRowProbe: ViewModifier {
             content
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { real = $0 }
                 .background(alignment: .top) {
-                    TierMeterView(standing: standing, streak: streak, archiveDate: archiveDate)
+                    TierMeterView(standing: standing, streak: streak, archiveDate: archiveDate,
+                                  widestScore: widestScore)
                         .fixedSize(horizontal: false, vertical: true)
                         .hidden()
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bare = $0 }

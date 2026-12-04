@@ -78,6 +78,12 @@ final class GameModel {
         return false
     }
     private(set) var puzzle: Puzzle?
+
+    /// The most points this board can show: its score with every word on it
+    /// found, in all four bands. The meter's top row is chosen by it, so the
+    /// row can't change as the points grow mid-game. Set with the board, in
+    /// `adopt`, rather than worked out on every render of the meter.
+    private(set) var widestScore: Int?
     /// Newest first, so the list reads as a history of what you just found.
     private(set) var found: [String] = []
     private(set) var feedback: Feedback = .none
@@ -768,6 +774,7 @@ final class GameModel {
     /// own copy of this, and they would have the first time either changed.
     private func adopt(_ p: Puzzle, storageDay: Int, isArchive: Bool) {
         puzzle = p
+        widestScore = computeTier(found: p.validationWords, puzzle: p).score
         // A board opening has no glint to give: a Mythic already in its list
         // was found before, and the last board's glint is not this one's.
         glint = nil

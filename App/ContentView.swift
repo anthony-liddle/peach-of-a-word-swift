@@ -1100,11 +1100,13 @@ struct ContentView: View {
                     onOpenArchive: { openArchive() },
                     // Today's board, on the start while the run is offered
                     // or waiting, where its Play asks End's question.
-                    onReturnToToday: { Task { await model.returnToToday() } }
+                    onReturnToToday: { Task { await model.returnToToday() } },
+                    widestScore: model.widestScore
                 )
                 #if DEBUG
                 .modifier(TopRowProbe(standing: standing, streak: model.streak,
                                       archiveDate: model.isArchiveBoard ? model.boardDate : nil,
+                                      widestScore: model.widestScore,
                                       real: $topRowReal, bare: $topRowBare))
                 #endif
             }
