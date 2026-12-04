@@ -19,6 +19,9 @@ public struct WellLine: Equatable, Sendable {
     public let shown: String
     /// What a screen reader hears.
     public let spoken: String
+    /// The find's word, which Voice Control knows the line by while it opens
+    /// the word's card (`VoiceControlNames`). Nil for a plain line.
+    public let word: String?
 
     /// What the line is called as a button: the spoken form without its
     /// closing period, since a control's name is not a sentence. The web's
@@ -33,6 +36,7 @@ public struct WellLine: Equatable, Sendable {
         mark = nil
         shown = text
         spoken = text
+        word = nil
     }
 
     /// A find's line, for any find but the source word.
@@ -41,6 +45,7 @@ public struct WellLine: Equatable, Sendable {
         mark = rung == .set ? nil : rung
         shown = line
         spoken = rung.findName.map { "\($0) find: \(line)." } ?? "\(line)."
+        self.word = word
     }
 }
 
