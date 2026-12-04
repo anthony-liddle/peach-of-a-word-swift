@@ -585,7 +585,7 @@ struct TitleRunButton: View {
         .disabled(!ready)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("\(Vocabulary.runName), \(spoken)")
+        .spokenName("\(Vocabulary.runName), \(spoken)", shown: Vocabulary.runName)
         .accessibilityIdentifier(identifier)
     }
 }

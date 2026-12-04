@@ -155,13 +155,13 @@ struct WordChip: View {
                 // make the rarity marks mean nothing.
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(spoken)
+                .spokenName(spoken, shown: found.word)
                 .accessibilityHint(Self.hint)
         } else {
             // The same chip, measured the same, with nothing to open.
             content
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(spoken)
+                .spokenName(spoken, shown: found.word)
         }
     }
 

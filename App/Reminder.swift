@@ -43,6 +43,9 @@ final class Reminder {
     /// Whether a storage day has words. `ContentView` points this at the store
     /// before anything schedules.
     var played: (Int) -> Bool = { _ in false }
+    /// Say a line through the game's one announcer. `ContentView` points this
+    /// at the model as it appears, before Settings can open.
+    var say: (String) -> Void = { _ in }
 
     #if DEBUG
     /// What was last handed to iOS, so `-exposeReminder 1` can show a test.
@@ -163,7 +166,9 @@ final class Reminder {
         if !Self.allows(status) {
             setOn(false)
             refused = true
-            AccessibilityNotification.Announcement(Vocabulary.reminderRefused).post()
+            // Through the game's announcer, at high priority, so the switch
+            // turning itself off can't cut it off (fix 17).
+            say(Vocabulary.reminderRefused)
         }
         reschedule()
     }

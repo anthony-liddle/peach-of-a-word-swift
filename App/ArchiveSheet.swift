@@ -1106,7 +1106,7 @@ private struct ArchiveCell: View {
         Button(action: action) {
             ArchiveCellFace(
                 mark: day.mark,
-                day: Foundation.Calendar.current.component(.day, from: day.date),
+                day: number,
                 size: size,
                 foundItsWord: day.foundItsWord,
                 costume: boardCostume(storageDay: day.day)
@@ -1127,8 +1127,13 @@ private struct ArchiveCell: View {
         // Identified, never matched on its date: the archive's dates move every
         // morning and `LayoutBudget` records what a date-dependent query costs.
         .accessibilityIdentifier(day.isToday ? "ArchiveTodayCell" : "ArchiveDayCell")
-        .accessibilityLabel(label)
+        .spokenName(label, shown: "\(number)")
         .accessibilityAddTraits(isPlayable ? [.isButton] : [])
+    }
+
+    /// The day of the month, as the cell prints it.
+    private var number: Int {
+        Foundation.Calendar.current.component(.day, from: day.date)
     }
 
     private var label: String {

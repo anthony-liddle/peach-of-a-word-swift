@@ -385,8 +385,9 @@ struct TitlePlayButton: View {
         .disabled(!ready)
         // The button it will be, then why it waits, or what it opens onto: the
         // line under it is not a second stop.
-        .accessibilityLabel(ready ? (started ? "\(title), \(stateLine)" : title)
-                                  : "\(title), \(Vocabulary.loadingLine)")
+        .spokenName(ready ? (started ? "\(title), \(stateLine)" : title)
+                          : "\(title), \(Vocabulary.loadingLine)",
+                    shown: title)
         .accessibilityIdentifier("TitlePlay")
     }
 }
@@ -629,7 +630,7 @@ struct WeekStrip: View {
                     Button { onPick(day) } label: {
                         ArchiveCellFace(
                             mark: day.mark,
-                            day: Foundation.Calendar.current.component(.day, from: day.date),
+                            day: number(day),
                             size: cell,
                             foundItsWord: day.foundItsWord,
                             costume: boardCostume(storageDay: day.day)
@@ -646,13 +647,18 @@ struct WeekStrip: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!ready)
-                    .accessibilityLabel(label(day))
+                    .spokenName(label(day), shown: "\(number(day))")
                     .accessibilityIdentifier(day.isToday ? "WeekToday" : "WeekDay")
                 }
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
+    }
+
+    /// The day of the month, as the cell prints it.
+    private func number(_ day: ArchiveDay) -> Int {
+        Foundation.Calendar.current.component(.day, from: day.date)
     }
 
     /// The calendar's words: the date, then what Past days says of the day.

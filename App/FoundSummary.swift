@@ -185,7 +185,8 @@ struct FoundSummary: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             // The action is spoken but not printed, the way the web does it.
-            .accessibilityLabel("\(counted(items.count, name, plural: name)), show the words you found")
+            .spokenName("\(counted(items.count, name, plural: name)), show the words you found",
+                        shown: "\(items.count) \(name)")
         }
     }
 }

@@ -138,6 +138,23 @@ final class DailyReminder: XCTestCase {
                       "after a launch, the refusal no longer says where to change it")
     }
 
+    /// **A refusal is said through the game's one announcer, at high
+    /// priority,** like every other line it says (`Announcer`), so the switch
+    /// turning itself off can't cut it off. Until 1.5 it was posted on its own
+    /// at default priority, which Apple's header gives as "interruptible if a
+    /// new speech utterance is started" (fix 17 of the accessibility labels
+    /// check). The simulator has no VoiceOver, so this holds what is posted,
+    /// and a phone what is heard.
+    func testARefusalIsSaidSoTheSwitchTurningOffCantCutItOff() {
+        let app = launch(["-notificationAnswer", "denied", "-openSettings", "1", "-exposeSpeech", "1"])
+        flip(reminderSwitch(app), in: app)
+        let refused = app.staticTexts["SettingsReminderRefused"]
+        XCTAssertTrue(refused.waitForExistence(timeout: 10), "a refusal did not say where to change it")
+        let line = refused.label
+        app.buttons["SheetClose"].tap()
+        XCTAssertEqual(PeachRush.speech(app, through: line), ["high: \(line)"])
+    }
+
     // MARK: Days played
 
     /// Today has its reminder until today's first find, which takes it, and

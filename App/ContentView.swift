@@ -523,6 +523,7 @@ struct ContentView: View {
         .sheet(isPresented: $settingsShown) {
             SettingsSheet(onSound: { model.soundSwitched(on: $0) },
                           onClose: { settingsShown = false },
+                          onSay: { model.say($0) },
                           onPlanDays: { await model.planDaysImport($0) },
                           onBringDays: { await model.importDays($0) },
                           sampleDays: {
@@ -657,6 +658,10 @@ struct ContentView: View {
             if requested { answerReminder() }
         }
         .onAppear {
+            // A refusal is said through the game's one announcer (fix 17).
+            // Here, not in `init`, so it's the model `State` keeps: `init`
+            // can run again and build one that's thrown away.
+            Reminder.shared.say = { [model] in model.say($0) }
             if Reminder.shared.titleRequested { answerReminder() }
         }
         .task {
@@ -1586,9 +1591,11 @@ struct ComposingStick: View {
         // a run's letters are hidden, and only the bare placeholder is "No
         // letters picked yet" (vault, `reports/2026-11-25 Accessibility
         // Labels.md`, finding 1).
-        .accessibilityLabel(opensCard.map(\.name) ?? (word.isEmpty
+        // Voice Control knows a find's line by its word too (fix 6).
+        .spokenName(opensCard.map(\.name) ?? (word.isEmpty
             ? feedback.line?.spoken ?? "No letters picked yet"
-            : "Picked so far: \(word.map(String.init).joined(separator: " "))"))
+            : "Picked so far: \(word.map(String.init).joined(separator: " "))"),
+            shown: opensCard?.word ?? "")
         .accessibilityHint(opensCard == nil ? "" : WordChip.hint)
         .accessibilityAction { if opensCard != nil { onOpen?() } }
         .accessibilityAddTraits(opensCard == nil ? [] : .isButton)
@@ -1968,7 +1975,7 @@ private struct TileButton: View {
         // the difference between reading as unavailable and reading as absent.
         .opacity(placed ? 0.32 : 1)
         .motion(Feel.bounce, value: placed)
-        .accessibilityLabel("Letter \(letter)\(placed ? ", already in the word" : "")")
+        .spokenName("Letter \(letter)\(placed ? ", already in the word" : "")", shown: String(letter))
     }
 }
 

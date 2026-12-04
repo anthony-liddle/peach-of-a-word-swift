@@ -21,10 +21,10 @@ import XCTest
 /// it reached it, which is the import's floor inside the run. Each has its
 /// peach, since its crown is among its words.
 final class DaysFromTheWeb: XCTestCase {
-    private func launch(paste: String, reset: Bool = true) -> XCUIApplication {
+    private func launch(paste: String, reset: Bool = true, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = (reset ? ["-resetProgress", "1"] : [])
-            + ["-openSettings", "1", "-pasteDays", paste]
+            + ["-openSettings", "1", "-pasteDays", paste] + more
         app.launch()
         return app
     }
@@ -64,6 +64,24 @@ final class DaysFromTheWeb: XCTestCase {
         closeToTheTitle(app)
         XCTAssertTrue(titleStreak(app).waitForExistence(timeout: 10), "no streak on the title")
         XCTAssertEqual(titleStreak(app).label, "Streak, 3 days")
+    }
+
+    /// **The message is said through the game's one announcer, at high
+    /// priority,** like every other line it says (`Announcer`), since the
+    /// card may be off screen for someone reading by VoiceOver. Until 1.5 it
+    /// was posted on its own at default priority, which anything VoiceOver
+    /// says next could cut off (fix 17 of the accessibility labels check).
+    /// The simulator has no VoiceOver, so this holds what is posted, and a
+    /// phone what is heard.
+    func testTheMessageIsSaidSoNothingCanCutItOff() {
+        let app = launch(paste: "sample", ["-exposeSpeech", "1"])
+        let question = app.alerts["Transfer 3 days from the website?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 60), "no question after the paste")
+        question.buttons["Transfer"].tap()
+        XCTAssertTrue(message(app).waitForExistence(timeout: 60), "no message after Transfer")
+        let line = message(app).label
+        app.buttons["SheetClose"].tap()
+        XCTAssertEqual(PeachRush.speech(app, through: line), ["high: \(line)"])
     }
 
     /// The same days again change nothing, and say so: rule 7.
