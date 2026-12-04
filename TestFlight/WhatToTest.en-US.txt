@@ -1,1 +1,1 @@
-Version 1.5. Nothing new to try in this one: it's the same as 1.4, under the next version number.
+With Voice Control on, buttons answer to the words you see on them, so "Tap Share" finds Share. With VoiceOver on, Settings now says a refused reminder and a transfer's result in full.
