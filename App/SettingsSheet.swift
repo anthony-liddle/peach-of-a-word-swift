@@ -72,6 +72,10 @@ struct SettingsSheet: View {
         NavigationStack(path: $path) {
             ZStack {
                 Cute.pageBackground.ignoresSafeArea()
+                #if DEBUG
+                WordBreakReport()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                #endif
                 VStack(spacing: 0) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 18) {
@@ -298,14 +302,20 @@ struct SettingsSheet: View {
             .tint(Cute.accent)
             .accessibilityIdentifier("SettingsReminder")
             if reminder.isOn {
-                DatePicker(selection: Binding(get: { reminderDate }, set: { reminderChanged(to: $0) }),
-                           displayedComponents: .hourAndMinute) {
-                    Text(Vocabulary.reminderTime)
-                        .font(CuteFont.body(16, relativeTo: .body))
-                        .foregroundStyle(Cute.ink)
+                // Beside the picker where both fit, over it where they don't.
+                // Beside it at AX5, "Time" was squeezed narrower than its one
+                // word and broke "Tim" over "e" on all three phones. Over it,
+                // the label is drawn only: the picker carries the name.
+                ViewThatFits(in: .horizontal) {
+                    timePicker
+                    VStack(alignment: .leading, spacing: 6) {
+                        timeLabel
+                            .accessibilityHidden(true)
+                        timePicker
+                            .labelsHidden()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .spokenName(Vocabulary.reminderTimeSpoken, shown: Vocabulary.reminderTime)
-                .accessibilityIdentifier("SettingsReminderTime")
             }
             if reminder.refused {
                 Text(Vocabulary.reminderRefused)
@@ -318,6 +328,24 @@ struct SettingsSheet: View {
         .padding(18)
         .background(card.fill(Cute.paperDeep))
         .overlay(card.stroke(Cute.tileEdge, lineWidth: 1))
+    }
+
+    private var timeLabel: some View {
+        Text(Vocabulary.reminderTime)
+            .font(CuteFont.body(16, relativeTo: .body))
+            .foregroundStyle(Cute.ink)
+            .probingWholeText("time", Vocabulary.reminderTime) {
+                Text($0).font(CuteFont.body(16, relativeTo: .body))
+            }
+    }
+
+    private var timePicker: some View {
+        DatePicker(selection: Binding(get: { reminderDate }, set: { reminderChanged(to: $0) }),
+                   displayedComponents: .hourAndMinute) {
+            timeLabel
+        }
+        .spokenName(Vocabulary.reminderTimeSpoken, shown: Vocabulary.reminderTime)
+        .accessibilityIdentifier("SettingsReminderTime")
     }
 
     /// The reminder's time as today's date at that time, for the picker.

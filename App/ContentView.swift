@@ -1511,10 +1511,22 @@ struct ComposingStick: View {
                 // italic and this line claimed to match it for months while
                 // rendering upright, because Nunito ships no italic face for
                 // `.italic()` to select. See `CuteFont.bodyOblique`.
+                //
+                // Two lines and the 0.6 floor, as the line after a find has.
+                // With neither, the fixed well cut it to "Pick letters to m…"
+                // at AX5, and "Pick letters to…" on the SE, since one line of
+                // that size was all its height left room for.
                 Text(Vocabulary.inputPlaceholder)
                     .font(CuteFont.bodyOblique(15, relativeTo: .subheadline))
                     .tracking(0.6)
                     .foregroundStyle(Cute.inkFaint)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
+                    .probingWholeText("well", Vocabulary.inputPlaceholder, floor: 0.6) {
+                        Text($0).font(CuteFont.bodyOblique(15, relativeTo: .subheadline)).tracking(0.6)
+                    }
+                    .padding(.horizontal, 12)
             } else {
                 HStack(spacing: 4) {
                     ForEach(Array(word.enumerated()), id: \.offset) { _, letter in

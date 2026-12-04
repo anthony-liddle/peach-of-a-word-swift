@@ -1,1 +1,1 @@
-With Voice Control on, buttons answer to the words you see on them, so "Tap Share" finds Share. With VoiceOver on, Settings now says a refused reminder and a transfer's result in full.
+With Larger Text at its largest, five places that cut words short or split them now read in full: "Pick letters to make a word", Back to today, a rarity's list in the basket, the reminder's Time, and Licences.

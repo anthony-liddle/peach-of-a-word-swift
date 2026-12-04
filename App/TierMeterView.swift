@@ -44,6 +44,11 @@ struct TierMeterView: View {
     /// grows it, but fixed at any given size so the content cannot move it.
     @ScaledMetric(relativeTo: .caption) private var captionHeight: CGFloat = 17
 
+    /// Whether the caption row may take a second line: on a past board, at
+    /// the accessibility sizes. See the row.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var captionGrows: Bool { dynamicTypeSize.isAccessibilitySize && archiveDate != nil }
+
     /// Completion is the word-count peak above the named ladder. Once reached,
     /// the label holds the crown so the achievement stays visible while play
     /// continues. It is not a points rank.
@@ -54,6 +59,11 @@ struct TierMeterView: View {
     }
 
     /// The rank's name, with the way back in the margin before it.
+    /// A string in the caption row's font, for its probes.
+    private func captionText(_ string: String) -> Text {
+        Text(string).font(CuteFont.body(12, relativeTo: .caption))
+    }
+
     private var rankText: some View {
         Text(label)
             .font(CuteFont.display(18, relativeTo: .headline))
@@ -141,6 +151,19 @@ struct TierMeterView: View {
             // layout down, mid-play, as the score changed. Shortening the copy
             // fixes today's string; reserving the height fixes the class, so no
             // future wording can shift the board underneath someone's thumb.
+            //
+            // **Except on a past board at the accessibility sizes, where it may
+            // take a second line.** One line there, even at the 0.6 floor, cut
+            // the way back to "Back to to…" on the SE and "Back to tod…" on the
+            // 17 Pro (25 November 2026), and a control's name that ends in "…"
+            // is one a player has to guess. The reserve was for the fixed
+            // layout, and the row takes its second line only where one line
+            // won't hold it, at sizes where the board scrolls already: on the
+            // SE at every accessibility size, and on the iPhone 16 and 17 Pro
+            // from AX XL (3 December 2026). At AX M and AX L those two keep
+            // the fixed layout, with this row on one line as before. Below the
+            // accessibility sizes it's the one line `LayoutBudget` prices,
+            // unchanged. `WholeTextAtTheLargestSize` holds it whole.
             HStack(spacing: 8) {
                 Text("\(percent)%")
                     .monospacedDigit()
@@ -179,13 +202,18 @@ struct TierMeterView: View {
                     // legible from the bar directly above. So the date and the
                     // way back take space rather than adding it, and the fixed
                     // layout keeps every size it had.
-                    Text(archiveDate, format: .dateTime.weekday(.abbreviated)
+                    let date = archiveDate.formatted(.dateTime.weekday(.abbreviated)
                         .day().month(.abbreviated))
+                    Text(date)
                         .accessibilityIdentifier("ArchiveDateRow")
+                        .probingWholeText("date", date, floor: 0.6) { captionText($0) }
                     Spacer(minLength: 6)
                     Button(action: onReturnToToday) {
                         Text(Vocabulary.backToToday)
                             .foregroundStyle(Cute.accentDeep)
+                            .probingWholeText("today", Vocabulary.backToToday, floor: 0.6) {
+                                captionText($0)
+                            }
                     }
                     .buttonStyle(.plain)
                 } else if streak > 0 {
@@ -203,9 +231,11 @@ struct TierMeterView: View {
                     .foregroundStyle(Cute.crownDeep)
                 }
             }
-            .lineLimit(1)
+            .lineLimit(captionGrows ? 2 : 1)
             .minimumScaleFactor(0.6)
-            .frame(height: captionHeight)
+            // Fixed below the accessibility sizes, at least that tall at them.
+            .frame(height: captionGrows ? nil : captionHeight)
+            .frame(minHeight: captionGrows ? captionHeight : nil)
             .font(CuteFont.body(12, relativeTo: .caption))
             .foregroundStyle(Cute.inkFaint)
         }

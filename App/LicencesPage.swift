@@ -24,6 +24,10 @@ struct LicencesPage: View {
     var body: some View {
         ZStack {
             Cute.pageBackground.ignoresSafeArea()
+            #if DEBUG
+            WordBreakReport()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            #endif
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Text(Vocabulary.licencesTitle)
@@ -113,23 +117,60 @@ struct LicenceTextPage: View {
 private struct LicenceLink: View {
     let page: Licences.Page
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var title: some View {
+        Text(LicenceCopy.title(page))
+            .font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
+            .foregroundStyle(Cute.ink)
+            .probingWholeText("title-\(page.id)", LicenceCopy.title(page)) {
+                Text($0).font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
+            }
+    }
+
+    private var chevron: Image { Image(systemName: "chevron.right") }
+
     var body: some View {
         NavigationLink(value: page) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(LicenceCopy.title(page))
-                        .font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
-                        .foregroundStyle(Cute.ink)
-                    Text(LicenceCopy.covers(page))
-                        .font(CuteFont.body(13, relativeTo: .footnote))
-                        .foregroundStyle(Cute.inkFaint)
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    // **The way on rides the sentence's last line, not a
+                    // column of its own,** so the title and the sentence each
+                    // have the row's full width. Beside a chevron column at
+                    // AX5, the title broke "Soundscap" over "e" on the SE and
+                    // the iPhone 16. `ViewThatFits` can't ask the question
+                    // here: the sentence is meant to wrap, so its one-line
+                    // width never fits, and the size stands in for it. Below
+                    // the accessibility sizes the row is as it was.
+                    VStack(alignment: .leading, spacing: 2) {
+                        title
+                        Text("\(LicenceCopy.covers(page)) \(Text(chevron).font(.footnote.weight(.semibold)))")
+                            .font(CuteFont.body(13, relativeTo: .footnote))
+                            .foregroundStyle(Cute.inkFaint)
+                            // The sentence alone: the chevron is drawn, not said.
+                            .accessibilityLabel(LicenceCopy.covers(page))
+                            .probingWholeText("covers-\(page.id)", LicenceCopy.covers(page)) {
+                                Text($0).font(CuteFont.body(13, relativeTo: .footnote))
+                            }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            title
+                            Text(LicenceCopy.covers(page))
+                                .font(CuteFont.body(13, relativeTo: .footnote))
+                                .foregroundStyle(Cute.inkFaint)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        chevron
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Cute.inkFaint)
+                            .accessibilityHidden(true)
+                    }
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Cute.inkFaint)
-                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
