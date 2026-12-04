@@ -45,10 +45,15 @@ struct RungSheet: View {
     private var title: some View {
         HStack(spacing: 8) {
             RarityMark(category: rung)
+            // One line, shrinking toward 0.6 before it would end in "…": a
+            // rarity's name is one word, and at AX5 on the SE "Uncommon" is
+            // wider than the sheet beside its mark, so it read "Uncomm…".
             Text(name)
                 .font(CuteFont.display(22, relativeTo: .title3))
                 .foregroundStyle(Cute.ink)
-                .probingWholeText("rung", name) {
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .probingWholeText("rung", name, floor: 0.6) {
                     Text($0).font(CuteFont.display(22, relativeTo: .title3))
                 }
         }
@@ -84,8 +89,12 @@ struct RungSheet: View {
                 // squeezed. Side by side it truncated to "Myt..." and "3
                 // wor...", and a title trailing off mid-word reads as broken
                 // in exactly the way the tier caption did.
+                // Its full height, so the list yields at the medium detent
+                // rather than the heading: squeezed there at AX5, the heading
+                // and the way back were each held to one line and cut short.
                 header
                     .padding(.horizontal, 24)
+                    .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 26)
                 .padding(.bottom, 14)
                     .accessibilityElement(children: .combine)
@@ -123,6 +132,7 @@ struct RungSheet: View {
                         .tracking(2.1)
                         .textCase(.uppercase)
                         .foregroundStyle(Cute.paper)
+                        .fixedSize(horizontal: false, vertical: true)
                         .probingWholeText("rungBack", Vocabulary.revealClose) {
                             Text($0)
                                 .font(CuteFont.body(15, weight: "SemiBold", relativeTo: .subheadline))
@@ -134,6 +144,12 @@ struct RungSheet: View {
                         .background(Capsule().fill(Cute.button))
                 }
                 .buttonStyle(PillPressStyle())
+                // **Grows to AX1 and stops,** as the cards' bar does, with the
+                // same way back on it, and for the same reason: it's pinned
+                // under the words, and every point it grows is taken from the
+                // list this sheet was opened to read. At AX5 it was one line of
+                // AX5 type cut to "BACK TO TH…". See `SourceRevealCard`.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
             }
