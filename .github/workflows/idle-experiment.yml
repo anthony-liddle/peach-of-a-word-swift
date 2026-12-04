@@ -2,17 +2,19 @@ name: idle-experiment
 
 # Throwaway, for #160: never merged, and the branch is deleted once read.
 #
-# Whether the reminder `ReminderEndToEnd` waits for is delivered on iOS 27.2
-# when the test fails. It failed in shard 3 on #160's runs 2 and 3, both times
-# after the same 14 classes in the same order, and passed on its own on 4
-# December. On one iOS 27.2 simulator:
+# Whether iOS 27.2 delivers the reminder `ReminderEndToEnd` waits for, when
+# the test fails. It failed after a long run of tests on #160's runs 2, 3 and
+# 4, and on 4 December's second experiment both after shard 3's classes and
+# then alone on the same simulator. On one iOS 27.2 simulator:
 # A. Shard 3's classes as runs 2 and 3 ran them, up to and including
 #    `ReminderEndToEnd`.
-# B. `ReminderEndToEnd` alone, after A. A pass here shows a delivered reminder
-#    arriving in the store, which is what makes a failure's empty store mean
-#    "never delivered" rather than "kept somewhere else".
-# The notification store is watched every 2 seconds from before A to after B,
-# and after each pass the notification daemon's and SpringBoard's log is kept.
+# B. `ReminderEndToEnd` alone, after A.
+# Each pass watches the notification store every 2 seconds, then keeps iOS's
+# notification log and what the store holds. **Run 3 of this experiment, with
+# its fixes:** the second never read the log, since GitHub runs a step under
+# `bash -e` and the failing test ended it first; `pass.sh` now never stops
+# early. Its watcher, started in a step of its own, saw nothing; each pass now
+# starts and stops its own, and matches the store's raw bytes.
 on:
   push:
     branches: [ci/idle-experiment]
@@ -37,13 +39,13 @@ jobs:
       - name: Select the Xcode that ships
         run: .github/select-xcode.sh
 
-      # #160's run 3 build: the same app and tests as #160's head, whose later
-      # commits change only CI files. Kept until about 6 December.
+      # #160's run 4 build: the same app and tests as #160's head, whose later
+      # commits change only CI files. Kept until 7 December.
       - uses: actions/download-artifact@v8
         with:
           name: ui-test-build
           path: ${{ runner.temp }}
-          run-id: 47205825326
+          run-id: 47241529250
           github-token: ${{ github.token }}
 
       - name: Unpack the build
@@ -54,50 +56,12 @@ jobs:
       - name: Boot and warm the simulator
         run: .github/ui-tests/simulator.sh "$RUNNER_TEMP/dd/Build/Products"
 
-      - name: Start watching the notification store
-        run: |
-          .github/idle-experiment/watch-notifications.sh "$UDID" 5400 2 > "$RUNNER_TEMP/store.txt" 2>&1 &
-          echo $! > "$RUNNER_TEMP/watcher.pid"
-          echo "watching from $(date -u +%T)"
-
       - name: A, shard 3's classes up to the reminder
-        run: |
-          set -uo pipefail
-          XCTESTRUN=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
-          ONLY=()
-          for class in $SHARD_3; do ONLY+=("-only-testing:PeachOfAWordUITests/$class"); done
-          echo "A starts $(date -u +%T)"
-          .github/xcodebuild.sh test-without-building \
-            -xctestrun "$XCTESTRUN" \
-            -destination "id=$UDID" \
-            "${ONLY[@]}" \
-            -resultBundlePath "$RUNNER_TEMP/A.xcresult" > "$RUNNER_TEMP/A.log" 2>&1
-          rc=$?
-          echo "A ends $(date -u +%T), xcodebuild exit $rc"
-          grep -E "Test Suite '[A-Za-z]+' started|Test Case .*ReminderEndToEnd.*(passed|failed)|: error: " "$RUNNER_TEMP/A.log" | cut -c1-300
-          .github/idle-experiment/reminder-log.sh "$UDID" A
+        run: .github/idle-experiment/pass.sh "$UDID" A $SHARD_3
 
       - name: B, the reminder alone
         if: ${{ !cancelled() }}
-        run: |
-          set -uo pipefail
-          XCTESTRUN=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
-          echo "B starts $(date -u +%T)"
-          .github/xcodebuild.sh test-without-building \
-            -xctestrun "$XCTESTRUN" \
-            -destination "id=$UDID" \
-            -only-testing:PeachOfAWordUITests/ReminderEndToEnd \
-            -resultBundlePath "$RUNNER_TEMP/B.xcresult" > "$RUNNER_TEMP/B.log" 2>&1
-          rc=$?
-          echo "B ends $(date -u +%T), xcodebuild exit $rc"
-          grep -E "Test Case .*(passed|failed)|: error: |ReminderEndToEnd:" "$RUNNER_TEMP/B.log" | cut -c1-300
-          .github/idle-experiment/reminder-log.sh "$UDID" B
-
-      - name: The store, as the watcher saw it
-        if: ${{ !cancelled() }}
-        run: |
-          kill "$(cat "$RUNNER_TEMP/watcher.pid")" 2>/dev/null || true
-          cat "$RUNNER_TEMP/store.txt"
+        run: .github/idle-experiment/pass.sh "$UDID" B ReminderEndToEnd
 
       # Under the runner's temporary directory: on 4 December, result bundles
       # under `.build` were left out of the upload as hidden files.

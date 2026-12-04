@@ -20,12 +20,22 @@ STORE=${STORE:-"$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library
 TEXT="still on the tree"
 prev=" "
 start=$(date +%s)
+# Stopped by the step that started it, it still says what it last saw.
+finish() {
+  [ "$prev" = " " ] && prev=" nothing "
+  echo "$(date -u +%T) stopped watching; the reminder is in:${prev% }"
+  exit 0
+}
+trap finish TERM INT
 echo "$(date -u +%T) watching $STORE every ${EVERY}s for ${LIMIT}s"
 while [ $(( $(date +%s) - start )) -lt "$LIMIT" ]; do
   now=" "
   if [ -d "$STORE" ]; then
     while IFS= read -r -d '' f; do
-      if plutil -p "$f" 2>/dev/null | grep -qi "$TEXT"; then
+      # The raw bytes too: text inside an archived blob shows in plutil's
+      # printout only as hex, and an ASCII string in a binary plist is stored
+      # as it reads.
+      if grep -qaiF "$TEXT" "$f" || plutil -p "$f" 2>/dev/null | grep -qi "$TEXT"; then
         now="$now${f#"$STORE"/} "
       fi
     done < <(find "$STORE" -name '*.plist' -print0)
@@ -39,7 +49,7 @@ while [ $(( $(date +%s) - start )) -lt "$LIMIT" ]; do
     done
     prev=$now
   fi
-  sleep "$EVERY"
+  # In the background, so the trap runs as soon as TERM arrives.
+  sleep "$EVERY" & wait $!
 done
-[ "$prev" = " " ] && prev=" nothing "
-echo "$(date -u +%T) stopped watching; the reminder is in:${prev% }"
+finish
