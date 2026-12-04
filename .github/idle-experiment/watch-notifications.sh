@@ -1,39 +1,45 @@
 #!/bin/bash
 #
-# Watch a simulator's notification store for the game's reminder, every 10
-# seconds, and print each file it appears in the first time it does.
+# Watch a simulator's notification store for the game's reminder, and print
+# each time it arrives in a file or leaves one.
 #
-#   watch-notifications.sh UDID SECONDS
+#   watch-notifications.sh UDID SECONDS [EVERY]
 #
 # The store is the simulator's data/Library/UserNotifications: one directory
 # per app, with DeliveredNotifications.plist behind what Notification Center
-# lists, and the pending requests beside it. Watched while the test runs,
-# because the game clears its delivered reminders whenever it opens, and the
-# test's last launch opens it. Throwaway, for #160's experiment.
+# lists, and the pending requests beside it. Polled every EVERY seconds (2 by
+# default): a reminder that is tapped leaves Notification Center within
+# seconds, as the game clears its delivered reminders whenever it opens, and
+# on 4 December a 10-second poll missed one. Throwaway, for #160's experiment.
 set -uo pipefail
 
 UDID=$1
 LIMIT=$2
+EVERY=${3:-2}
 STORE=${STORE:-"$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/UserNotifications"}
 TEXT="still on the tree"
-seen=""
+prev=" "
 start=$(date +%s)
+echo "$(date -u +%T) watching $STORE every ${EVERY}s for ${LIMIT}s"
 while [ $(( $(date +%s) - start )) -lt "$LIMIT" ]; do
+  now=" "
   if [ -d "$STORE" ]; then
     while IFS= read -r -d '' f; do
       if plutil -p "$f" 2>/dev/null | grep -qi "$TEXT"; then
-        name="${f#"$STORE"/}"
-        case " $seen " in
-          *" $name "*) ;;
-          *)
-            seen="$seen $name"
-            echo "$(date -u +%T) the reminder is in $name"
-            plutil -p "$f" | grep -iE "$TEXT|date|identifier|trigger" | head -12 | sed 's/^/    /'
-            ;;
-        esac
+        now="$now${f#"$STORE"/} "
       fi
     done < <(find "$STORE" -name '*.plist' -print0)
   fi
-  sleep 10
+  if [ "$now" != "$prev" ]; then
+    for name in $now; do
+      case "$prev" in *" $name "*) ;; *) echo "$(date -u +%T) arrived in $name" ;; esac
+    done
+    for name in $prev; do
+      case "$now" in *" $name "*) ;; *) echo "$(date -u +%T) left $name" ;; esac
+    done
+    prev=$now
+  fi
+  sleep "$EVERY"
 done
-echo "$(date -u +%T) stopped watching after ${LIMIT}s; the reminder was in:${seen:- nothing}"
+[ "$prev" = " " ] && prev=" nothing "
+echo "$(date -u +%T) stopped watching; the reminder is in:${prev% }"
