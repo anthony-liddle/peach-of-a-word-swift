@@ -72,6 +72,10 @@ struct SettingsSheet: View {
         NavigationStack(path: $path) {
             ZStack {
                 Cute.pageBackground.ignoresSafeArea()
+                #if DEBUG
+                WordBreakReport()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                #endif
                 VStack(spacing: 0) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 18) {
@@ -303,6 +307,9 @@ struct SettingsSheet: View {
                     Text(Vocabulary.reminderTime)
                         .font(CuteFont.body(16, relativeTo: .body))
                         .foregroundStyle(Cute.ink)
+                        .probingWholeText("time", Vocabulary.reminderTime) {
+                            Text($0).font(CuteFont.body(16, relativeTo: .body))
+                        }
                 }
                 .spokenName(Vocabulary.reminderTimeSpoken, shown: Vocabulary.reminderTime)
                 .accessibilityIdentifier("SettingsReminderTime")

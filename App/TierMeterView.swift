@@ -54,6 +54,11 @@ struct TierMeterView: View {
     }
 
     /// The rank's name, with the way back in the margin before it.
+    /// A string in the caption row's font, for its probes.
+    private func captionText(_ string: String) -> Text {
+        Text(string).font(CuteFont.body(12, relativeTo: .caption))
+    }
+
     private var rankText: some View {
         Text(label)
             .font(CuteFont.display(18, relativeTo: .headline))
@@ -179,13 +184,18 @@ struct TierMeterView: View {
                     // legible from the bar directly above. So the date and the
                     // way back take space rather than adding it, and the fixed
                     // layout keeps every size it had.
-                    Text(archiveDate, format: .dateTime.weekday(.abbreviated)
+                    let date = archiveDate.formatted(.dateTime.weekday(.abbreviated)
                         .day().month(.abbreviated))
+                    Text(date)
                         .accessibilityIdentifier("ArchiveDateRow")
+                        .probingWholeText("date", date, floor: 0.6) { captionText($0) }
                     Spacer(minLength: 6)
                     Button(action: onReturnToToday) {
                         Text(Vocabulary.backToToday)
                             .foregroundStyle(Cute.accentDeep)
+                            .probingWholeText("today", Vocabulary.backToToday, floor: 0.6) {
+                                captionText($0)
+                            }
                     }
                     .buttonStyle(.plain)
                 } else if streak > 0 {

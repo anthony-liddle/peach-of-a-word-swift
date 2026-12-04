@@ -24,6 +24,10 @@ struct LicencesPage: View {
     var body: some View {
         ZStack {
             Cute.pageBackground.ignoresSafeArea()
+            #if DEBUG
+            WordBreakReport()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            #endif
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Text(Vocabulary.licencesTitle)
@@ -120,9 +124,15 @@ private struct LicenceLink: View {
                     Text(LicenceCopy.title(page))
                         .font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
                         .foregroundStyle(Cute.ink)
+                        .probingWholeText("title-\(page.id)", LicenceCopy.title(page)) {
+                            Text($0).font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
+                        }
                     Text(LicenceCopy.covers(page))
                         .font(CuteFont.body(13, relativeTo: .footnote))
                         .foregroundStyle(Cute.inkFaint)
+                        .probingWholeText("covers-\(page.id)", LicenceCopy.covers(page)) {
+                            Text($0).font(CuteFont.body(13, relativeTo: .footnote))
+                        }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)

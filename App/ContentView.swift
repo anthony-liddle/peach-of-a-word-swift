@@ -1515,6 +1515,9 @@ struct ComposingStick: View {
                     .font(CuteFont.bodyOblique(15, relativeTo: .subheadline))
                     .tracking(0.6)
                     .foregroundStyle(Cute.inkFaint)
+                    .probingWholeText("well", Vocabulary.inputPlaceholder) {
+                        Text($0).font(CuteFont.bodyOblique(15, relativeTo: .subheadline)).tracking(0.6)
+                    }
             } else {
                 HStack(spacing: 4) {
                     ForEach(Array(word.enumerated()), id: \.offset) { _, letter in

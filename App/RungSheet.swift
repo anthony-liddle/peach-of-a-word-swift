@@ -48,6 +48,9 @@ struct RungSheet: View {
             Text(name)
                 .font(CuteFont.display(22, relativeTo: .title3))
                 .foregroundStyle(Cute.ink)
+                .probingWholeText("rung", name) {
+                    Text($0).font(CuteFont.display(22, relativeTo: .title3))
+                }
         }
     }
 
@@ -71,6 +74,10 @@ struct RungSheet: View {
     var body: some View {
         ZStack {
             Cute.pageBackground.ignoresSafeArea()
+            #if DEBUG
+            WordBreakReport()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            #endif
 
             VStack(alignment: .leading, spacing: 0) {
                 // The header stacks at accessibility sizes rather than being
@@ -116,6 +123,12 @@ struct RungSheet: View {
                         .tracking(2.1)
                         .textCase(.uppercase)
                         .foregroundStyle(Cute.paper)
+                        .probingWholeText("rungBack", Vocabulary.revealClose) {
+                            Text($0)
+                                .font(CuteFont.body(15, weight: "SemiBold", relativeTo: .subheadline))
+                                .tracking(2.1)
+                                .textCase(.uppercase)
+                        }
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 52)
                         .background(Capsule().fill(Cute.button))
