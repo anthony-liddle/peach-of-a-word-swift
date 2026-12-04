@@ -301,7 +301,7 @@ struct SettingsSheet: View {
                         .font(CuteFont.body(16, relativeTo: .body))
                         .foregroundStyle(Cute.ink)
                 }
-                .accessibilityLabel(Vocabulary.reminderTimeSpoken)
+                .spokenName(Vocabulary.reminderTimeSpoken, shown: Vocabulary.reminderTime)
                 .accessibilityIdentifier("SettingsReminderTime")
             }
             if reminder.refused {

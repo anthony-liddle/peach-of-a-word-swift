@@ -21,7 +21,7 @@ struct ShareSummaryButton: View {
                 .font(CuteFont.body(13, weight: "SemiBold", relativeTo: .footnote))
                 .foregroundStyle(Cute.accent)
         }
-        .accessibilityLabel("Share your result")
+        .spokenName("Share your result", shown: "Share")
         .modifier(ExposedShareText(text: shareText))
     }
 
