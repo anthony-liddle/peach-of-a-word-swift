@@ -388,8 +388,9 @@ jobs:
   # One shard of the UI tests: its classes from the map, on its own simulator.
   #
   # **Four shards is a measured choice,** not the most the plan allows. Each
-  # pays three to five minutes to download, boot and warm before its first
-  # test, and the free plan runs five macOS jobs at once across the account.
+  # pays minutes to download, boot and warm before its first test (three to
+  # five on `macos-26`, seven and more on `xcode-27`), and the free plan runs
+  # five macOS jobs at once across the account.
   # On 29 October 2026, push to every check green took 38.1 minutes with
   # three, 27.9 with four and 35.9 with five: three run too long each, and five
   # with `ui-tests-off-utc` are one job more than the five, so one shard waited
@@ -398,18 +399,19 @@ jobs:
   # `fail-fast: false`, so one shard failing does not cancel the others and
   # their results still say what passed.
   #
-  # **An hour, then the shard fails.** On 15 November 2026 xcodebuild hung on
-  # `main` while closing the app to relaunch it, and printed nothing more.
+  # **75 minutes, then the shard fails.** On 15 November 2026 xcodebuild hung
+  # on `main` while closing the app to relaunch it, and printed nothing more.
   # With no limit, GitHub's default would have held that runner for six
-  # hours. The longest passing shard in the 30 green runs before it took 47.8
-  # minutes. The result bundle is still kept, since that step runs always.
+  # hours. On `macos-26` the limit was an hour, against a longest passing
+  # shard of 47.8 minutes in 30 green runs. On `xcode-27` each launch takes
+  # longer to attach XCUITest to (iOS 27.2), and #160's run 3 on 3 December
+  # 2026 measured about 39 minutes of tests per shard once balanced, plus 9
+  # to 15 minutes outside them: 48 to 54 minutes, too near an hour. 75 leaves
+  # about 20. The result bundle is still kept, since that step runs always.
   ui-shard:
     needs: [plan, ui-build]
     runs-on: xcode-27
-    # Temporary: 120 for one measurement run on #160, so a whole shard's time
-    # on `xcode-27` is seen rather than cut off at 60. Back to 60 before it
-    # merges, and #160 doesn't merge with any shard near its limit.
-    timeout-minutes: 120
+    timeout-minutes: 75
     name: ui-shard-${{ matrix.shard }}
     strategy:
       fail-fast: false
