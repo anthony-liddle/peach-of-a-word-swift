@@ -523,6 +523,7 @@ struct ContentView: View {
         .sheet(isPresented: $settingsShown) {
             SettingsSheet(onSound: { model.soundSwitched(on: $0) },
                           onClose: { settingsShown = false },
+                          onSay: { model.say($0) },
                           onPlanDays: { await model.planDaysImport($0) },
                           onBringDays: { await model.importDays($0) },
                           sampleDays: {
@@ -657,6 +658,10 @@ struct ContentView: View {
             if requested { answerReminder() }
         }
         .onAppear {
+            // A refusal is said through the game's one announcer (fix 17).
+            // Here, not in `init`, so it's the model `State` keeps: `init`
+            // can run again and build one that's thrown away.
+            Reminder.shared.say = { [model] in model.say($0) }
             if Reminder.shared.titleRequested { answerReminder() }
         }
         .task {

@@ -15,6 +15,9 @@ struct SettingsSheet: View {
     /// The switch, turned: the game stops or starts the player.
     let onSound: (Bool) -> Void
     let onClose: () -> Void
+    /// Say a line through the game's one announcer, as everything it says
+    /// goes: at high priority, one after another (`Announcer`).
+    let onSay: (String) -> Void
     /// A pasted text's plan, or nil when it isn't days from the web.
     var onPlanDays: (String) async -> DaysImportPlan? = { _ in nil }
     /// Bring the planned days in. Nil when the game isn't ready to.
@@ -438,10 +441,12 @@ struct SettingsSheet: View {
     }
 
     /// Show a line in the card and say it, since the card may be off screen
-    /// for someone reading by VoiceOver.
+    /// for someone reading by VoiceOver. Through the game's announcer, since
+    /// on its own at default priority anything VoiceOver said next could cut
+    /// it off (fix 17 of the accessibility labels check).
     private func say(_ line: String) {
         daysMessage = line
-        UIAccessibility.post(notification: .announcement, argument: line)
+        onSay(line)
     }
 
     private var divider: some View {
