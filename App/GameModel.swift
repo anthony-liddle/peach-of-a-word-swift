@@ -1246,6 +1246,36 @@ final class GameModel {
         completionSeen = isComplete(computeTier(found: Set(found), puzzle: puzzle))
         foundDidChange()
     }
+
+    /// Finds the next word not yet found, through the tile path, as a tap
+    /// would: `-exposeFindNext 1` puts a button for it on the board, so a
+    /// test can move the rank up in front of it without knowing a word.
+    ///
+    /// Set words first, then the uncommon and the rare, each band sorted. The
+    /// source word and the Mythic band are left out: the source's find has
+    /// its own moment and a Mythic its glint, and either would be a second
+    /// thing happening at the rank's change. So it never fills the basket.
+    func findNextWord() {
+        guard let puzzle else { return }
+        let order = puzzle.commonWords.subtracting([puzzle.sourceWord]).sorted()
+            + puzzle.uncommonWords.sorted() + puzzle.rareWords.sorted()
+        guard let word = order.first(where: { !found.contains($0) }) else { return }
+        clear()
+        for letter in word { addLetter(String(letter)) }
+        submit()
+    }
+
+    /// Finds the next words, one at a time and as above, until the rank
+    /// changes, so a test reaches each rank in one tap rather than one tap a
+    /// word. The last find is the one that takes the rank up.
+    func findToNextRank() {
+        let rank = standing?.index
+        while standing?.index == rank {
+            let before = found.count
+            findNextWord()
+            guard found.count > before else { return }
+        }
+    }
     #endif
 
     // MARK: Tile actions

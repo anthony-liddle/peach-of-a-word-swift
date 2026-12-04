@@ -56,6 +56,10 @@
 # on an iPhone SE simulator, added to the lightest shard, 3. Replace it the
 # same way.
 #
+# **And `RankChangeHoldsTheBoard`,** on 4 December: its 345 is one local run
+# on an iPhone SE simulator, added to the lightest shard, 2, which it makes the
+# longest by about 80 seconds. Replace it the same way.
+#
 # To rebalance, or to change the number of shards, update the seconds and
 # print a new map:
 #
@@ -93,6 +97,7 @@
 2        ShareFromTheCards                  130
 2        PeachRushAtEverySize               50
 2        HiddenFromVoiceOver                16
+2        RankChangeHoldsTheBoard            345
 3        RackAtLargeText                    347
 3        MarkInTheWell                      179
 3        BackToTheDayYouWereOn              201

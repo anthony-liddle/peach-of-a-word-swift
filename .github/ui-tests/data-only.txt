@@ -43,6 +43,7 @@ MythicGlint                   Mythic words on 17 July's and 24 October's boards
 OneBeatPerFind                today's source word inside its basket, for the completion beat
 RackAtLargeText               the meter and the first group's header and chip at large sizes
 RackScrollTests               the meter and well's height above the rack, against a table of phones
+RankChangeHoldsTheBoard       24 October's board's words, which decide the ranks it reaches and the most points it can show
 RackShape                     the eight tiles of today's source word
 RevealButtonReach             the longest and shortest etymology entries
 RungSheetDefinitions          27 October's word, fragment, and its Mythic words' definitions

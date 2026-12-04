@@ -349,6 +349,20 @@ struct ContentView: View {
                         .accessibilityIdentifier("DebugWordBreaks")
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
+                // `-exposeFindNext 1` puts two buttons on the left edge, one
+                // that finds the next word and one that finds words until the
+                // rank changes, so `RankChangeHoldsTheBoard` can move the rank
+                // up on one board, mid-game. Over the board, so they move nothing.
+                if UserDefaults.standard.bool(forKey: "exposeFindNext") {
+                    VStack(alignment: .leading) {
+                        Button("Find the next word") { model.findNextWord() }
+                            .accessibilityIdentifier("DebugFindNext")
+                        Button("Find to the next rank") { model.findToNextRank() }
+                            .accessibilityIdentifier("DebugFindToNextRank")
+                    }
+                    .font(.caption2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
                 // `-exposeTopRow 1` prints the meter's height beside its copy's,
                 // so `TitleAndTopRowAtEverySize` can hold the way back to no cost.
                 if TopRowProbe.isOn {
