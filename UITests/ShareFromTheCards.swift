@@ -62,13 +62,12 @@ final class ShareFromTheCards: XCTestCase {
                       "the peach card shares something other than the found list")
     }
 
-    /// At the default text size, at the medium detent the card opens at, Share
-    /// is on screen without scrolling: inside the sheet's visible scroll area,
-    /// wholly. Measured on 12 November 2026, the iPhone 17 had 94pt under Keep
-    /// playing, and the SE had none: Keep playing itself ran past the sheet's
-    /// edge there. That is an open question for Antoine, not this test's to
-    /// decide, so on an SE this fails until it's answered.
-    func testTheCrownCardSharesWhatTheListSharesAndShowsItAtMedium() {
+    /// Share is on screen as the card opens, whole and without a scroll, in the
+    /// pinned bar under Keep playing. Until fix 13 the card opened at the
+    /// medium height with Share at the foot of its scroll, and on the SE
+    /// neither Share nor all of Keep playing showed; this test then asked for
+    /// Share inside the scroll and failed there until Antoine chose.
+    func testTheCrownCardSharesWhatTheListSharesAndShowsItWithoutAScroll() {
         let app = launch(["-seedBoard", "source-last", "-findSource", "1"])
         let keepPlaying = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Keep playing")).firstMatch
         XCTAssertTrue(keepPlaying.waitForExistence(timeout: 30), "completing the basket opened no crown card")
@@ -76,10 +75,9 @@ final class ShareFromTheCards: XCTestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 10), "the crown card has no Share")
         XCTAssertGreaterThan(share.frame.minY, keepPlaying.frame.minY, "Share isn't under Keep playing")
 
-        let sheet = app.scrollViews.containing(.button, identifier: "CardShare").firstMatch
-        XCTAssertTrue(sheet.exists, "no scroll area holds the card's Share")
-        XCTAssertTrue(sheet.frame.contains(share.frame),
-                      "Share needs a scroll at medium: \(share.frame) outside \(sheet.frame)")
+        XCTAssertTrue(share.isHittable, "the crown card's Share isn't on screen")
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(share.frame),
+                      "the crown card's Share isn't whole on screen: \(share.frame)")
 
         let fromCard = text(of: share)
         XCTAssertFalse(fromCard.isEmpty, "the card's Share exposed no text")
