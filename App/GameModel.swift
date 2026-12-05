@@ -78,6 +78,12 @@ final class GameModel {
         return false
     }
     private(set) var puzzle: Puzzle?
+
+    /// The most points this board can show: its score with every word on it
+    /// found, in all four bands. The meter's top row is chosen by it, so the
+    /// row can't change as the points grow mid-game. Set with the board, in
+    /// `adopt`, rather than worked out on every render of the meter.
+    private(set) var widestScore: Int?
     /// Newest first, so the list reads as a history of what you just found.
     private(set) var found: [String] = []
     private(set) var feedback: Feedback = .none
@@ -768,6 +774,7 @@ final class GameModel {
     /// own copy of this, and they would have the first time either changed.
     private func adopt(_ p: Puzzle, storageDay: Int, isArchive: Bool) {
         puzzle = p
+        widestScore = computeTier(found: p.validationWords, puzzle: p).score
         // A board opening has no glint to give: a Mythic already in its list
         // was found before, and the last board's glint is not this one's.
         glint = nil
@@ -1245,6 +1252,54 @@ final class GameModel {
         // celebrate a peak that was not played.
         completionSeen = isComplete(computeTier(found: Set(found), puzzle: puzzle))
         foundDidChange()
+    }
+
+    /// Finds the next word not yet found, through the tile path, as a tap
+    /// would: `-exposeFindNext 1` puts a button for it on the board, so a
+    /// test can move the rank up in front of it without knowing a word.
+    ///
+    /// Set words first, then the uncommon and the rare, each band sorted. The
+    /// source word and the Mythic band are left out: the source's find has
+    /// its own moment and a Mythic its glint, and either would be a second
+    /// thing happening at the rank's change. While the source word is still
+    /// to find, it never fills the basket.
+    ///
+    /// `offPage` skips the set words, so a find can't fill the basket at all:
+    /// the crown's check makes an ordinary find with one set word left.
+    func findNextWord(offPage: Bool = false) {
+        guard let puzzle else { return }
+        let set = offPage ? [] : puzzle.commonWords.subtracting([puzzle.sourceWord]).sorted()
+        let order = set + puzzle.uncommonWords.sorted() + puzzle.rareWords.sorted()
+        guard let word = order.first(where: { !found.contains($0) }) else { return }
+        clear()
+        for letter in word { addLetter(String(letter)) }
+        submit()
+    }
+
+    /// Finds the next words, one at a time and as above, until the rank
+    /// changes, so a test reaches each rank in one tap rather than one tap a
+    /// word. The last find is the one that takes the rank up.
+    func findToNextRank() {
+        let rank = standing?.index
+        while standing?.index == rank {
+            let before = found.count
+            findNextWord()
+            guard found.count > before else { return }
+        }
+    }
+
+    /// Finds every set word still missing, the peach of a word last, so the
+    /// last find is the one that fills the basket and opens the completion
+    /// card. With `-seedBoard almost` or `source-last`, that's one find.
+    func fillTheBasket() {
+        guard let puzzle else { return }
+        let source = puzzle.sourceWord
+        for word in puzzle.commonWords.filter({ !found.contains($0) })
+            .sorted(by: { ($0 == source ? 1 : 0, $0) < ($1 == source ? 1 : 0, $1) }) {
+            clear()
+            for letter in word { addLetter(String(letter)) }
+            submit()
+        }
     }
     #endif
 
