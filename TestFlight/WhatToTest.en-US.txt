@@ -1,1 +1,1 @@
-In Peach rush, End's question now pauses the run: the clock stops and the letters hide while it asks, and Keep playing starts the clock again.
+The card for a full basket now opens at full height, with Keep playing and Share held at its foot, so both are whole on screen at every text size.
