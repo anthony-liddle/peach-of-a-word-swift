@@ -65,6 +65,11 @@
 # needs iOS 27 and Xcode 27, and CI has neither. On a local iOS 27 simulator
 # its two tests take about three minutes.
 #
+# **And `CrownCardWayOut`,** on 5 December: its 40 is one local run
+# on an iPhone 17 Pro simulator, added to the lightest shard, 1. Replace it the
+# same way. Not in `data-only.txt`: Keep playing is pinned, so it holds on any
+# well-formed board.
+#
 # To rebalance, or to change the number of shards, update the seconds and
 # print a new map:
 #
@@ -86,6 +91,7 @@
 1        VibrationSwitch                    26
 1        WholeWordsAtEverySize              90
 1        VoiceOverStartsAtTheTop            1
+1        CrownCardWayOut                    40
 2        ArchivePeachDays                   500
 2        DailyReminder                      145
 2        TitleAndTopRowAtEverySize          107
