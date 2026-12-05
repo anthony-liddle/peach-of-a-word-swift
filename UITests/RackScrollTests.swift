@@ -89,8 +89,8 @@ final class RackScrollTests: XCTestCase {
         // from where the tile would be starts on the pinned controls instead,
         // which answers a different question. Skipped, not pre-scrolled: the
         // limitation is asserted in its own right by
-        // `testTheRackIsBelowTheFoldAtRestOnAShortPhone`, which goes red when
-        // it stops being true, and this skip stops firing at the same moment.
+        // `testTheRacksTilesUsableAtRestOnFourPhones`, on a pinned board, which
+        // goes red when the count at rest changes either way.
         try XCTSkipUnless(
             LayoutBudget.tileIsUsableAtRest(tile, in: app),
             "the rack is below the fold at rest on this phone at this size")
@@ -146,59 +146,102 @@ final class RackScrollTests: XCTestCase {
         )
     }
 
-    /// **Where the rack is below the fold at rest, and only there.** This
-    /// asserts the limitation rather than stepping around it.
+    /// **How many of the rack's tiles are usable at rest, at every size, on
+    /// four phones.** This asserts the limitation rather than stepping around
+    /// it, and asserts it both ways: a tile gained at rest fails it as surely
+    /// as a tile lost.
     ///
     /// The controls are pinned beneath the scrolling layout and stop growing
     /// at AX1, which brings the rack's first row into view at rest everywhere
     /// it can come. Where it cannot, the meter and the well above the rack take
-    /// the room, and the meter was out of scope for the pass that wrote this.
-    /// Measured across eight phones from L to AX5, no tile is usable at rest
-    /// in exactly these cells:
+    /// the room; since #164 the meter holds the room for its longest line at
+    /// any rank, so the rack doesn't move as the rank changes. Measured on the
+    /// 24 October 2026 board, iOS 26.5, at `b7ec41f`, twice on each phone, the
+    /// two runs agreeing in every cell:
     ///
-    ///   375 x 667 (iPhone SE)        AX4, AX5
-    ///   375 x 812 (13 mini)          AX5
-    ///   390 x 844 (iPhone 13)        AX5
-    ///   393 x 852 (iPhone 16)        AX5
+    ///                          L  XL XXL XXXL AX1 AX2 AX3 AX4 AX5
+    ///   375 x 667 (iPhone SE)  8  8   8    8   4   4   0   0   0
+    ///   375 x 812 (13 mini)    8  8   8    8   8   8   4   0   0
+    ///   390 x 844 (iPhone 13)  8  8   8    8   8   8   4   4   0
+    ///   393 x 852 (iPhone 16)  8  8   8    8   8   8   4   0   0
     ///
-    /// The limit follows the phone's height, not its width: at AX4 the mini
-    /// has its first row, and the SE does not. `LayoutBudget.testRackRowBudget`
-    /// prints what the meter and the well would have to give back.
+    /// Not the phone's height alone: the 16 is taller than the 13 and keeps
+    /// fewer tiles at AX4. The likely difference is the top of the safe area,
+    /// which the 16's Dynamic Island makes deeper; not measured.
+    /// `LayoutBudget.testRackRowBudget` prints what the meter and the well
+    /// would have to give back.
     ///
-    /// **Written to fail when the constraint goes away.** When the meter or
-    /// the well give back enough, a tile becomes usable at rest in one of these
-    /// cells, this goes red, and the swipe tests above stop skipping there.
-    /// Remove the cell from the table then. Phones not in it are skipped.
-    func testTheRackIsBelowTheFoldAtRestOnAShortPhone() throws {
-        // Keyed by the window as "width x height" in points.
-        let belowTheFold: [String: [String]] = [
-            "375x667": ["UICTContentSizeCategoryAccessibilityXXL",
-                        "UICTContentSizeCategoryAccessibilityXXXL"],
-            "375x812": ["UICTContentSizeCategoryAccessibilityXXXL"],
-            "390x844": ["UICTContentSizeCategoryAccessibilityXXXL"],
-            "393x852": ["UICTContentSizeCategoryAccessibilityXXXL"],
+    /// **The board is pinned** to 24 October 2026 with `-dayOffset`, and Reduce
+    /// Motion is on. The count depends on the board, so a table read against
+    /// whatever day it is would pass today and fail on a later day with no
+    /// layout change. Each count is read until two reads half a second apart
+    /// agree.
+    ///
+    /// **When it fails,** something moved the rack: measure the phone again
+    /// and update its row, naming what moved it. The swipe tests above run at
+    /// AX5 on the day's board, and skip where no tile is usable at rest there.
+    /// Phones not in the table are skipped after one launch; CI's iPhone 17
+    /// Pro is one of them.
+    ///
+    /// **Its history:** written with only the cells at 0, from the boards of
+    /// the days it was measured. The iPhone 16's AX5 came into reach with #153
+    /// (`d049fde`) on 4 December 2026's board, found by bisecting this test;
+    /// on the pinned board at `b7ec41f` its AX4 and AX5 are both at 0.
+    func testTheRacksTilesUsableAtRestOnFourPhones() throws {
+        let sizes: [(name: String, category: String)] = [
+            ("L", "UICTContentSizeCategoryL"),
+            ("XL", "UICTContentSizeCategoryXL"),
+            ("XXL", "UICTContentSizeCategoryXXL"),
+            ("XXXL", "UICTContentSizeCategoryXXXL"),
+            ("AX1", "UICTContentSizeCategoryAccessibilityM"),
+            ("AX2", "UICTContentSizeCategoryAccessibilityL"),
+            ("AX3", "UICTContentSizeCategoryAccessibilityXL"),
+            ("AX4", "UICTContentSizeCategoryAccessibilityXXL"),
+            ("AX5", "UICTContentSizeCategoryAccessibilityXXXL"),
         ]
-        var checked = 0
-        for size in ["UICTContentSizeCategoryAccessibilityXXL",
-                     "UICTContentSizeCategoryAccessibilityXXXL"] {
+        // Keyed by the window as "width x height" in points, one count per
+        // size above, L to AX5.
+        let usableAtRest: [String: [Int]] = [
+            "375x667": [8, 8, 8, 8, 4, 4, 0, 0, 0],  // iPhone SE
+            "375x812": [8, 8, 8, 8, 8, 8, 4, 0, 0],  // iPhone 13 mini
+            "390x844": [8, 8, 8, 8, 8, 8, 4, 4, 0],  // iPhone 13
+            "393x852": [8, 8, 8, 8, 8, 8, 4, 0, 0],  // iPhone 16
+        ]
+        var wrong: [String] = []
+        var phone = ""
+        for (i, size) in sizes.enumerated() {
             let app = XCUIApplication()
             app.launchArguments = [
-                "-resetProgress", "1", "-seedBoard", "almost",
-                "-UIPreferredContentSizeCategoryName", size,
+                "-resetProgress", "1",
+                "-dayOffset", MarkInTheWell.octoberTwentyFourth,
+                "-seedBoard", "almost", "-reduceMotion", "1",
+                "-UIPreferredContentSizeCategoryName", size.category,
             ]
             app.launch()
             XCTAssertTrue(try firstTile(in: app).exists)
             let win = app.windows.firstMatch.frame.size
-            let key = "\(Int(win.width))x\(Int(win.height))"
-            guard belowTheFold[key]?.contains(size) == true else { continue }
-            checked += 1
-            XCTAssertEqual(
-                LayoutBudget.tilesUsableAtRest(app), 0,
-                "a rack tile is usable at rest at \(size) on a "
-                + "\(Int(win.width)) by \(Int(win.height)) phone: "
-                + "the constraint this records is gone")
+            phone = "\(Int(win.width))x\(Int(win.height))"
+            guard let row = usableAtRest[phone] else {
+                throw XCTSkip("this phone, \(phone), isn't in the table")
+            }
+            var last = -1
+            var count = LayoutBudget.tilesUsableAtRest(app)
+            var reads = 1
+            while count != last && reads < 20 {
+                Thread.sleep(forTimeInterval: 0.5)
+                last = count
+                count = LayoutBudget.tilesUsableAtRest(app)
+                reads += 1
+            }
+            if count != row[i] {
+                wrong.append("\(size.name): \(count), the table says \(row[i])")
+            }
+            app.terminate()
         }
-        try XCTSkipIf(checked == 0, "the rack is at rest on screen on this phone")
+        XCTAssertTrue(
+            wrong.isEmpty,
+            "rack tiles usable at rest on a \(phone) phone differ from the "
+            + "table, so something moved the rack: " + wrong.joined(separator: "; "))
     }
 
     /// A tap must still commit, so a swipe test that passes by breaking taps
