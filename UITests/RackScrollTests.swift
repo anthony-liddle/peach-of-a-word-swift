@@ -89,7 +89,7 @@ final class RackScrollTests: XCTestCase {
         // from where the tile would be starts on the pinned controls instead,
         // which answers a different question. Skipped, not pre-scrolled: the
         // limitation is asserted in its own right by
-        // `testTheRacksTilesUsableAtRestOnFourPhones`, on a pinned board, which
+        // `testTheRacksTilesUsableAtRestOnFivePhones`, on a pinned board, which
         // goes red when the count at rest changes either way.
         try XCTSkipUnless(
             LayoutBudget.tileIsUsableAtRest(tile, in: app),
@@ -147,7 +147,7 @@ final class RackScrollTests: XCTestCase {
     }
 
     /// **How many of the rack's tiles are usable at rest, at every size, on
-    /// four phones.** This asserts the limitation rather than stepping around
+    /// five phones.** This asserts the limitation rather than stepping around
     /// it, and asserts it both ways: a tile gained at rest fails it as surely
     /// as a tile lost.
     ///
@@ -157,13 +157,16 @@ final class RackScrollTests: XCTestCase {
     /// the room; since #164 the meter holds the room for its longest line at
     /// any rank, so the rack doesn't move as the rank changes. Measured on the
     /// 24 October 2026 board, iOS 26.5, at `b7ec41f`, twice on each phone, the
-    /// two runs agreeing in every cell:
+    /// two runs agreeing in every cell. CI's iPhone 17 Pro runs iOS 26.2, which
+    /// wasn't on the Mac that measured, so its row is 26.5's, and CI's own run
+    /// is its check there:
     ///
     ///                          L  XL XXL XXXL AX1 AX2 AX3 AX4 AX5
     ///   375 x 667 (iPhone SE)  8  8   8    8   4   4   0   0   0
     ///   375 x 812 (13 mini)    8  8   8    8   8   8   4   0   0
     ///   390 x 844 (iPhone 13)  8  8   8    8   8   8   4   4   0
     ///   393 x 852 (iPhone 16)  8  8   8    8   8   8   4   0   0
+    ///   402 x 874 (17 Pro)     8  8   8    8   8   8   4   4   0
     ///
     /// Not the phone's height alone: the 16 is taller than the 13 and keeps
     /// fewer tiles at AX4. The likely difference is the top of the safe area,
@@ -180,14 +183,17 @@ final class RackScrollTests: XCTestCase {
     /// **When it fails,** something moved the rack: measure the phone again
     /// and update its row, naming what moved it. The swipe tests above run at
     /// AX5 on the day's board, and skip where no tile is usable at rest there.
-    /// Phones not in the table are skipped after one launch; CI's iPhone 17
-    /// Pro is one of them.
+    /// Phones not in the table are skipped after one launch. CI's iPhone 17
+    /// Pro is in it, so CI runs this every time, about four minutes; its row
+    /// is tied to the simulator's iOS, and a new runtime on the runner can
+    /// turn it red with no change to the app. Every run prints its counts,
+    /// numbers only, as `RACKATREST`, so a run's log holds the row it saw.
     ///
     /// **Its history:** written with only the cells at 0, from the boards of
     /// the days it was measured. The iPhone 16's AX5 came into reach with #153
     /// (`d049fde`) on 4 December 2026's board, found by bisecting this test;
     /// on the pinned board at `b7ec41f` its AX4 and AX5 are both at 0.
-    func testTheRacksTilesUsableAtRestOnFourPhones() throws {
+    func testTheRacksTilesUsableAtRestOnFivePhones() throws {
         let sizes: [(name: String, category: String)] = [
             ("L", "UICTContentSizeCategoryL"),
             ("XL", "UICTContentSizeCategoryXL"),
@@ -206,8 +212,10 @@ final class RackScrollTests: XCTestCase {
             "375x812": [8, 8, 8, 8, 8, 8, 4, 0, 0],  // iPhone 13 mini
             "390x844": [8, 8, 8, 8, 8, 8, 4, 4, 0],  // iPhone 13
             "393x852": [8, 8, 8, 8, 8, 8, 4, 0, 0],  // iPhone 16
+            "402x874": [8, 8, 8, 8, 8, 8, 4, 4, 0],  // iPhone 17 Pro, CI's
         ]
         var wrong: [String] = []
+        var counts: [Int] = []
         var phone = ""
         for (i, size) in sizes.enumerated() {
             let app = XCUIApplication()
@@ -233,11 +241,13 @@ final class RackScrollTests: XCTestCase {
                 count = LayoutBudget.tilesUsableAtRest(app)
                 reads += 1
             }
+            counts.append(count)
             if count != row[i] {
                 wrong.append("\(size.name): \(count), the table says \(row[i])")
             }
             app.terminate()
         }
+        print("RACKATREST \(phone) " + counts.map(String.init).joined(separator: " "))
         XCTAssertTrue(
             wrong.isEmpty,
             "rack tiles usable at rest on a \(phone) phone differ from the "
