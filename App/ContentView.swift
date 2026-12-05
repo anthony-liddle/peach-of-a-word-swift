@@ -349,19 +349,33 @@ struct ContentView: View {
                         .accessibilityIdentifier("DebugWordBreaks")
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
-                // `-exposeFindNext 1` puts two buttons on the left edge, one
-                // that finds the next word and one that finds words until the
-                // rank changes, so `RankChangeHoldsTheBoard` can move the rank
-                // up on one board, mid-game. Over the board, so they move nothing.
+                // `-exposeFindNext 1` puts four buttons on the left edge: the
+                // next word, words until the rank changes, an off-page word,
+                // and the basket filled, so `RankChangeHoldsTheBoard` can move
+                // the rank up on one board, mid-game, and reach the crown.
+                // Over the board, so they move nothing.
                 if UserDefaults.standard.bool(forKey: "exposeFindNext") {
                     VStack(alignment: .leading) {
                         Button("Find the next word") { model.findNextWord() }
                             .accessibilityIdentifier("DebugFindNext")
                         Button("Find to the next rank") { model.findToNextRank() }
                             .accessibilityIdentifier("DebugFindToNextRank")
+                        Button("Find an off-page word") { model.findNextWord(offPage: true) }
+                            .accessibilityIdentifier("DebugFindOffPage")
+                        Button("Fill the basket") { model.fillTheBasket() }
+                            .accessibilityIdentifier("DebugFillBasket")
                     }
                     .font(.caption2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
+                // `-exposeBoardMoves 1` prints how often the board has moved
+                // with the completion card open and without it. See
+                // `BoardMoveProbe`.
+                if BoardMoveLog.isOn {
+                    Text(BoardMoveLog.shared.summary)
+                        .font(.caption2)
+                        .accessibilityIdentifier("DebugBoardMoves")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
                 // `-exposeTopRow 1` prints the meter's height beside its copy's,
                 // so `TitleAndTopRowAtEverySize` can hold the way back to no cost.
@@ -947,6 +961,9 @@ struct ContentView: View {
             ComposingStick(word: model.composedWord, feedback: wellFeedback,
                                feedbackSeq: model.feedbackSeq, glint: model.glint,
                                onOpen: wellOpens)
+                #if DEBUG
+                .modifier(BoardMoveProbe(cardOpen: completionCardOpen))
+                #endif
                 .padding(.top, 12)
             TypeCase(model: model, commitOnTouchDown: true, hidden: model.startUp)
                 .padding(.top, 8)
@@ -1028,6 +1045,9 @@ struct ContentView: View {
                 ComposingStick(word: model.composedWord, feedback: wellFeedback,
                                feedbackSeq: model.feedbackSeq, glint: model.glint,
                                onOpen: wellOpens, slideCancelsTap: false)
+                    #if DEBUG
+                    .modifier(BoardMoveProbe(cardOpen: completionCardOpen))
+                    #endif
                 TypeCase(model: model, commitOnTouchDown: false, hidden: model.startUp)
                 // The start's line scrolls with the tiles; its buttons pin
                 // where the controls do.
@@ -2299,4 +2319,65 @@ extension GameStorage {
     }
 }
 
+#if DEBUG
+extension ContentView {
+    /// Whether the completion card is up, for `BoardMoveProbe`.
+    var completionCardOpen: Bool {
+        if case .completion? = model.moment { return true }
+        return false
+    }
+}
 
+/// Every move of the board, counted by whether the completion card was open
+/// when it happened, behind `-exposeBoardMoves 1`.
+///
+/// For `RankChangeHoldsTheBoard`'s one exception. The crown's name is the one
+/// the top row holds no room for, because it comes with the find that fills
+/// the basket, and that find opens the completion card over the board. So the
+/// board may move then, and only then: the test reads this after closing the
+/// card, and fails if any move came without it.
+@MainActor @Observable final class BoardMoveLog {
+    static let shared = BoardMoveLog()
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: "exposeBoardMoves") }
+
+    @ObservationIgnored private var last: CGRect?
+    private(set) var underCard = 0
+    private(set) var underCardBy: CGFloat = 0
+    private(set) var withoutCard = 0
+
+    /// The well's frame. Its top moves with anything above it, and its
+    /// bottom with its own height too, and the rack and the controls move
+    /// with that.
+    func record(_ well: CGRect, cardOpen: Bool) {
+        defer { last = well }
+        guard let last, abs(well.minY - last.minY) > 0.5 || abs(well.maxY - last.maxY) > 0.5 else { return }
+        if cardOpen {
+            underCard += 1
+            underCardBy += well.minY - last.minY
+        } else {
+            withoutCard += 1
+        }
+    }
+
+    var summary: String {
+        String(format: "underCard=%d by=%.1f withoutCard=%d", underCard, underCardBy, withoutCard)
+    }
+}
+
+/// Reports the well's frame to `BoardMoveLog`. The well sits where the meter
+/// ends, so it moves whenever anything above it changes height, and the rest
+/// of the board moves with it.
+struct BoardMoveProbe: ViewModifier {
+    let cardOpen: Bool
+
+    func body(content: Content) -> some View {
+        if BoardMoveLog.isOn {
+            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                BoardMoveLog.shared.record($0, cardOpen: cardOpen)
+            }
+        } else {
+            content
+        }
+    }
+}
+#endif

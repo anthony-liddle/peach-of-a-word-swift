@@ -58,8 +58,8 @@ struct TierMeterView: View {
     /// on today's board at the accessibility sizes. See the line.
     private var nextOnItsOwnLine: Bool { dynamicTypeSize.isAccessibilitySize && archiveDate == nil }
 
-    /// Every name the top row can show: the six ranks and the crown.
-    private static let rankNames = Vocabulary.tierNames + [Vocabulary.crownName]
+    /// The six ranks' names. Not the crown's: see the top row.
+    private static let rankNames = Vocabulary.tierNames
 
     /// The most points the top row holds room for.
     private var widestPoints: Int { max(widestScore ?? standing.score, standing.score) }
@@ -206,11 +206,21 @@ struct TierMeterView: View {
             // rank moved it down by up to 91 points on an iPhone 16, where
             // "Perfectly Peachy" takes a second line (4 December 2026). A board
             // that jumps as a find takes a player up a rank can put their next
-            // tap on the wrong tile. So the row is chosen by the longest name,
-            // the crown's included, beside the most points this board can
-            // show, and stacked, the name's room is the tallest name's: when
-            // the rank changes, nothing below moves, and the board stays fixed
-            // or scrolling as it was. `RankChangeHoldsTheBoard` holds it.
+            // tap on the wrong tile. So the row is chosen by the longest of
+            // the six names beside the most points this board can show, and
+            // stacked, the name's room is the tallest name's: when the rank
+            // changes, nothing below moves, and the board stays fixed or
+            // scrolling as it was. `RankChangeHoldsTheBoard` holds it.
+            //
+            // **Not the crown's name.** "Peachy Keen Supreme" comes with the
+            // find that fills the basket, and that find opens the completion
+            // card over the board, so the board can move under the card
+            // without costing a tap. Holding its room at every rank cost the
+            // board 25 to 62 points of height, where the crown's name is
+            // longer than any rank's (an SE and an iPhone 16, 4 December).
+            // `RankChangeHoldsTheBoard` holds the exception too: the board
+            // moves only while the card is open, and is settled when it
+            // closes.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) {
                     rankSlot(stacked: false)

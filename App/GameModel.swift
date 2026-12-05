@@ -1261,11 +1261,15 @@ final class GameModel {
     /// Set words first, then the uncommon and the rare, each band sorted. The
     /// source word and the Mythic band are left out: the source's find has
     /// its own moment and a Mythic its glint, and either would be a second
-    /// thing happening at the rank's change. So it never fills the basket.
-    func findNextWord() {
+    /// thing happening at the rank's change. While the source word is still
+    /// to find, it never fills the basket.
+    ///
+    /// `offPage` skips the set words, so a find can't fill the basket at all:
+    /// the crown's check makes an ordinary find with one set word left.
+    func findNextWord(offPage: Bool = false) {
         guard let puzzle else { return }
-        let order = puzzle.commonWords.subtracting([puzzle.sourceWord]).sorted()
-            + puzzle.uncommonWords.sorted() + puzzle.rareWords.sorted()
+        let set = offPage ? [] : puzzle.commonWords.subtracting([puzzle.sourceWord]).sorted()
+        let order = set + puzzle.uncommonWords.sorted() + puzzle.rareWords.sorted()
         guard let word = order.first(where: { !found.contains($0) }) else { return }
         clear()
         for letter in word { addLetter(String(letter)) }
@@ -1281,6 +1285,20 @@ final class GameModel {
             let before = found.count
             findNextWord()
             guard found.count > before else { return }
+        }
+    }
+
+    /// Finds every set word still missing, the peach of a word last, so the
+    /// last find is the one that fills the basket and opens the completion
+    /// card. With `-seedBoard almost` or `source-last`, that's one find.
+    func fillTheBasket() {
+        guard let puzzle else { return }
+        let source = puzzle.sourceWord
+        for word in puzzle.commonWords.filter({ !found.contains($0) })
+            .sorted(by: { ($0 == source ? 1 : 0, $0) < ($1 == source ? 1 : 0, $1) }) {
+            clear()
+            for letter in word { addLetter(String(letter)) }
+            submit()
         }
     }
     #endif
