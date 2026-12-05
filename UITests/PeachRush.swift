@@ -263,19 +263,40 @@ final class PeachRush: XCTestCase {
                        "the run's way back isn't heard as the board's")
     }
 
+    /// The seconds the clock's label says are left: "Time left, 1 minute 12
+    /// seconds".
+    private func secondsLeft(_ clock: XCUIElement) -> Int {
+        let said = label(clock, "the clock")
+        let minutes = said.firstMatch(of: /(\d+) minutes?/).map { Int($0.1)! } ?? 0
+        let seconds = said.firstMatch(of: /(\d+) seconds?/).map { Int($0.1)! } ?? 0
+        return minutes * 60 + seconds
+    }
+
+    /// **End's question pauses the run** (Antoine, 4 December 2026, after
+    /// his first VoiceOver sitting with 1.5): the clock stops and the letters
+    /// hide while it asks, as the pause does, so it isn't free time with the
+    /// board. Keep playing goes on with it. It was "Keep playing leaves the
+    /// clock running" until then.
     func testEndAsksFirstAndAResultNeverStartsAnother() {
         let app = launch(["-timedRun", "running"], title: true)
         let leave = app.buttons["RunLeave"]
         XCTAssertTrue(leave.waitForExistence(timeout: 60), "no run running")
+        let clock = app.staticTexts["RunClock"]
 
         tap(leave, "End") { app.alerts.firstMatch.waitForExistence(timeout: 5) }
         let question = app.alerts.firstMatch
         XCTAssertEqual(label(question, "End's question"), "End the run?", "End didn't ask first")
+        XCTAssertEqual(lettered(app), 0, "the letters showed behind End's question")
+        // Read behind the question, twice, so no tap's time is counted.
+        let asked = secondsLeft(clock)
+        sleep(3)
+        XCTAssertEqual(secondsLeft(clock), asked, "the clock ran while End's question asked")
         tap(question.buttons["Keep playing"], "Keep playing")
-        let clock = app.staticTexts["RunClock"]
-        let before = label(clock, "the clock")
+        let kept = secondsLeft(clock)
+        XCTAssertTrue(app.buttons["RunResume"].waitForNonExistence(timeout: 5), "Keep playing left the run paused")
+        XCTAssertEqual(lettered(app), 8, "Keep playing didn't bring the letters back")
         sleep(2)
-        XCTAssertNotEqual(label(clock, "the clock"), before, "Keep playing stopped the clock")
+        XCTAssertLessThan(secondsLeft(clock), kept, "Keep playing didn't start the clock again")
 
         tap(leave, "End, again") { app.alerts.firstMatch.waitForExistence(timeout: 5) }
         tap(app.alerts.firstMatch.buttons["End"], "End, in the question")
@@ -403,6 +424,22 @@ final class PeachRush: XCTestCase {
     }
 
     // MARK: Pausing
+
+    /// End on a run that was already paused: Keep playing leaves it paused,
+    /// since the question didn't pause it.
+    func testKeepPlayingLeavesARunPausedBeforeTheQuestionPaused() {
+        let app = launch(["-timedRun", "running"])
+        XCTAssertTrue(app.buttons["RunLeave"].waitForExistence(timeout: 60), "no run running")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(app.buttons["RunResume"].waitForExistence(timeout: 10), "leaving didn't pause the run")
+
+        tap(app.buttons["RunLeave"], "End") { app.alerts.firstMatch.waitForExistence(timeout: 5) }
+        tap(app.alerts.firstMatch.buttons["Keep playing"], "Keep playing")
+        XCTAssertTrue(app.buttons["RunResume"].waitForExistence(timeout: 5), "Keep playing resumed a run it hadn't paused")
+        XCTAssertEqual(lettered(app), 0, "Keep playing showed a paused run's letters")
+    }
 
     func testLeavingPausesAndHidesTheLetters() {
         let app = launch(["-timedRun", "running"])
