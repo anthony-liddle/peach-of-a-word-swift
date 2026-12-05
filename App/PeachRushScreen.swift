@@ -16,6 +16,9 @@ struct PeachRushScreen: View {
 
     @ScaledMetric(relativeTo: .body) private var minimumListHeight: CGFloat = 52
     @State private var askingToEnd = false
+    /// Whether End's question paused the run, so Keep playing goes on with it
+    /// only then.
+    @State private var questionPaused = false
 
     var body: some View {
         if let run = model.run {
@@ -36,17 +39,24 @@ struct PeachRushScreen: View {
                 .accessibilityAction(.escape) {
                     if run.phase == .running { model.pauseRun(spoken: true) } else { onTitle() }
                 }
-                // End asks first: a day has one run.
+                // End asks first: a day has one run. The question pauses the
+                // run, and Keep playing goes on with it. See `askToEnd`.
                 .alert(Vocabulary.runEndQuestion, isPresented: $askingToEnd) {
-                    Button(Vocabulary.runEndConfirm, role: .destructive) { model.endRun(early: true) }
-                    Button(Vocabulary.keepPlaying, role: .cancel) {}
+                    Button(Vocabulary.runEndConfirm, role: .destructive) {
+                        questionPaused = false
+                        model.endRun(early: true)
+                    }
+                    Button(Vocabulary.keepPlaying, role: .cancel) {
+                        if questionPaused { model.startRun() }
+                        questionPaused = false
+                    }
                 } message: {
                     Text(Vocabulary.runEndQuestionMessage)
                 }
                 #if DEBUG
                 // `-timedRunAskEnd 1`: End's question, open, for a picture.
                 .onAppear {
-                    if UserDefaults.standard.bool(forKey: "timedRunAskEnd") { askingToEnd = true }
+                    if UserDefaults.standard.bool(forKey: "timedRunAskEnd") { askToEnd() }
                 }
                 #endif
             }
@@ -54,6 +64,19 @@ struct PeachRushScreen: View {
     }
 
     private var hidden: Bool { model.run?.phase != .running }
+
+    /// **End's question pauses the run** (Antoine, 4 December 2026, after his
+    /// first VoiceOver sitting with 1.5): the clock stops and the letters hide
+    /// while it asks, as the pause does, so it isn't free time with the board.
+    /// The word being made goes too, as in any pause. Keep playing goes on with
+    /// it, saying the time left; a run already paused stays paused. Not
+    /// spoken as a pause: the question speaks for itself.
+    private func askToEnd() {
+        let running = model.run?.phase == .running
+        if running { model.pauseRun() }
+        questionPaused = running && model.run?.phase == .paused
+        askingToEnd = true
+    }
 
     /// The well says why the letters are hidden while they are.
     private func wellFeedback(_ run: RunState) -> GameModel.Feedback {
@@ -66,7 +89,7 @@ struct PeachRushScreen: View {
 
     private func header(_ run: RunState) -> some View {
         PeachRushHeader(run: run) {
-            if run.phase == .ready { onTitle() } else { askingToEnd = true }
+            if run.phase == .ready { onTitle() } else { askToEnd() }
         }
     }
 
