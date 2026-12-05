@@ -1,1 +1,1 @@
-In Peach rush, End's question now pauses the run: the clock stops and the letters hide while it asks, and Keep playing starts the clock again.
+Nothing in the game has changed since the last build. Only the checks that run before each build are different: they're shared out more evenly, so they finish sooner.
