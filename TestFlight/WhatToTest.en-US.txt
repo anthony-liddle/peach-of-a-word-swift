@@ -1,1 +1,1 @@
-With Larger Text turned up, reaching a new rank no longer shifts the letters and buttons, so a tap lands where you aimed, and the next rank shows in full at the largest sizes. Filling the basket can still move the board, under the card that opens.
+With VoiceOver on, Continue on the title now starts VoiceOver at the top of the board, on the way back to the title, rather than on a button or letter partway down.
