@@ -152,6 +152,34 @@ final class LayoutBudget: XCTestCase {
             .map { $0.frame.minY }.min()
     }
 
+    /// Drags the board until `tile` sits whole above the controls, where a tap
+    /// lands on it.
+    ///
+    /// XCUITest scrolls an element only until it's visible, and it calls a
+    /// tile hittable when its centre is under the pinned bar's background,
+    /// which isn't an element and takes the tap. Only where the board
+    /// scrolls, told by the well inside the scroll view: in the fixed layout
+    /// every tile is in reach, and a press there would pick one.
+    static func bringIntoReach(_ tile: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch.frame
+        let well = app.descendants(matching: .any)["ComposingWell"].firstMatch
+        guard well.exists,
+              app.scrollViews.allElementsBoundByIndex.contains(where: { $0.frame.contains(well.frame) })
+        else { return }
+        for _ in 0..<4 {
+            guard let top = controlsTop(app) else { return }
+            let floor = top - 4
+            if tile.frame.maxY <= floor && tile.frame.minY >= window.minY { return }
+            // From the meter, in the scroll view and on no control, by what
+            // the tile is out of reach.
+            let startY = window.height * 0.35
+            let by = max(-(window.height - startY - 40), min(tile.frame.maxY - floor, startY - 20))
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -by)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+    }
+
     /// Whether a tile can be used without scrolling: wholly on screen, above
     /// the top of the controls, and hittable.
     ///

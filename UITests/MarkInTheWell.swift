@@ -36,6 +36,7 @@ final class MarkInTheWell: XCTestCase {
                 XCTFail("no unpicked \(letter) for \(word): \(rack)")
                 return
             }
+            LayoutBudget.bringIntoReach(tile, in: app)
             tile.tap()
         }
         app.buttons["Pick word"].firstMatch.tap()
