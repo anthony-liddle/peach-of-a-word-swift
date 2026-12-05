@@ -191,7 +191,14 @@ struct AppearanceContrastTests {
             try #require(!source.isEmpty, "\(name) was not found")
             #expect(source.firstMatch(of: #/Capsule\(\)\.(fill|stroke)\([^)]*Cute\.accent\b/#) == nil,
                     "\(name) fills a pink button with Cute.accent, not Cute.button")
-            #expect(source.contains("Cute.button"), "\(name) has no Cute.button")
+            // The crown card's Keep playing is the peach card's bar,
+            // `CardWayOut` in SourceRevealCard.swift, which fills from
+            // Cute.button there, so the card names the bar, not the token.
+            if name == "CompletionCard.swift" {
+                #expect(source.contains("CardWayOut("), "the crown card's Keep playing isn't the peach card's bar")
+            } else {
+                #expect(source.contains("Cute.button"), "\(name) has no Cute.button")
+            }
         }
         // Pick word fills through `PillButton`'s own `fill` and `border`.
         let board = Self.appSource("ContentView.swift")
