@@ -244,11 +244,11 @@ final class RankChangeHoldsTheBoard: XCTestCase {
             let headline = app.descendants(matching: .any)["CompletionHeadline"].firstMatch
             XCTAssertTrue(headline.waitForExistence(timeout: 10), "at \(cell) no completion card opened")
             sleep(2)
-            // At its middle, not by the element's own tap: on the SE at XL
-            // the card's first detent shows only the top edge of Keep
-            // playing, XCUITest calls that hittable and taps the edge, and
-            // the edge doesn't take it. A point off screen makes XCUITest
-            // scroll the card to it first.
+            // At its middle, not by the element's own tap: until fix 13, on
+            // the SE at XL the card's first detent showed only the top edge
+            // of Keep playing, XCUITest called that hittable and tapped the
+            // edge, and the edge didn't take it. A point off screen makes
+            // XCUITest scroll the card to it first.
             app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Keep playing")).firstMatch
                 .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             XCTAssertTrue(headline.waitForNonExistence(timeout: 10), "at \(cell) the card didn't close")
