@@ -65,6 +65,11 @@
 # needs iOS 27 and Xcode 27, and CI has neither. On a local iOS 27 simulator
 # its two tests take about three minutes.
 #
+# **And `RackScrollTests`' 280,** on 5 December: one local run on an iPhone 17
+# Pro simulator, after its table gained CI's 17 Pro, so CI runs the table's
+# test, about four minutes, where it used to skip; it was 62. Left on shard 4,
+# which it makes about 31 minutes. Replace it the same way.
+#
 # To rebalance, or to change the number of shards, update the seconds and
 # print a new map:
 #
@@ -126,7 +131,7 @@
 4        WinterCostumesOnTheDay             187
 4        ArchiveGridMetrics                 86
 4        GrowingPeach                       86
-4        RackScrollTests                    62
+4        RackScrollTests                    280
 4        HowToPlayOnce                      43
 4        ArchiveSheetHeight                 42
 4        RevealButtonReach                  39
