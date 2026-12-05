@@ -73,6 +73,24 @@ final class RackScrollTests: XCTestCase {
         app.staticTexts["Words from ENABLE and SCOWL."]
     }
 
+    /// Drag the layout up until the tile is clear of the pinned controls, by
+    /// drags that start high on the screen, above the rack, so a drag never
+    /// starts on a tile, which is the question the swipe tests ask. Skips the
+    /// test, with the reason, where four drags don't bring it into reach.
+    private func scrollIntoReach(_ tile: XCUIElement, in app: XCUIApplication) throws {
+        var drags = 0
+        while !LayoutBudget.tileIsUsableAtRest(tile, in: app) && drags < 4 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -160)))
+            Thread.sleep(forTimeInterval: 1)
+            drags += 1
+        }
+        try XCTSkipUnless(
+            LayoutBudget.tileIsUsableAtRest(tile, in: app),
+            "the rack's first tile can't be scrolled clear of the pinned controls on "
+            + "this phone at this size, after \(drags) drags, so there is no tile to tap")
+    }
+
     /// Swipe up starting from the centre of a tile, the way a thumb would when
     /// scrolling from wherever it happens to be resting.
     private func swipeUp(from tile: XCUIElement, in app: XCUIApplication) {
@@ -256,9 +274,17 @@ final class RackScrollTests: XCTestCase {
 
     /// A tap must still commit, so a swipe test that passes by breaking taps
     /// cannot be mistaken for a result.
+    ///
+    /// **The tile is scrolled into reach first,** as a player would. At AX5 on
+    /// a short phone the rack sits under the pinned controls at rest, and a
+    /// tap there landed on the controls: this failed on the SE and the iPhone
+    /// 13 and passed on the 13 mini and the 16, wherever more or less of the
+    /// tile showed above them. Skipped only where it can't be reached, saying
+    /// so.
     func testTapStillCommits() throws {
         let app = launch(forceTouchDown: false)
         let tile = try firstTile(in: app)
+        try scrollIntoReach(tile, in: app)
         tile.tap()
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertFalse(app.staticTexts[Self.placeholder].exists,
