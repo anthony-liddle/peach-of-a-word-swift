@@ -252,7 +252,7 @@ private struct RevealContent: View {
 struct CardWayOut: View {
     /// What the way out says, which depends on where the card was opened.
     let label: String
-    /// Share, under the button, on the peach card only.
+    /// Share, under the button, on the peach card and the crown card.
     var share: ShareSummaryButton? = nil
     let onDismiss: () -> Void
 

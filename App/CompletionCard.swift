@@ -29,85 +29,71 @@ struct CompletionCard: View {
         ZStack {
             Cute.pageBackground.ignoresSafeArea()
 
-            ScrollView {
-                VStack(spacing: 18) {
-                    // The peach ornament, larger than the source card's, and
-                    // wearing the crown that gives the card its name.
-                    CompletionOrnament(costume: costume)
-                        .sayingWhatThePeachWears(costume)
-                        .scaleEffect(landed || reduceMotion ? 1 : 0.4)
-                        .opacity(landed || reduceMotion ? 1 : 0)
+            // The way out is pinned under the scroll, as the peach card's is,
+            // and the sheet opens at the large height only. At the medium height
+            // on the iPhone SE, Keep playing at the foot of the scroll showed 24
+            // of its 50 points at L and 12 at XL, a strip a tap on the phone
+            // missed, and none of itself at AX5. Antoine chose this of four
+            // pictured, on 5 December 2026 (fix 13). See `CrownCardWayOut`.
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 18) {
+                        // The peach ornament, larger than the source card's, and
+                        // wearing the crown that gives the card its name.
+                        CompletionOrnament(costume: costume)
+                            .sayingWhatThePeachWears(costume)
+                            .scaleEffect(landed || reduceMotion ? 1 : 0.4)
+                            .opacity(landed || reduceMotion ? 1 : 0)
 
-                    VStack(spacing: 8) {
-                        // The cute skin for the completion crown, from the web's
-                        // CROWN_NAMES. It sits above the six named ranks and is
-                        // reached by word count, not by points.
-                        Text(Vocabulary.crownName)
-                            .font(CuteFont.display(26, relativeTo: .title))
-                            .foregroundStyle(Cute.accent)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            // The card's own, since the meter names the crown too.
-                            .accessibilityIdentifier("CompletionHeadline")
+                        VStack(spacing: 8) {
+                            // The cute skin for the completion crown, from the web's
+                            // CROWN_NAMES. It sits above the six named ranks and is
+                            // reached by word count, not by points.
+                            Text(Vocabulary.crownName)
+                                .font(CuteFont.display(26, relativeTo: .title))
+                                .foregroundStyle(Cute.accent)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                // The card's own, since the meter names the crown too.
+                                .accessibilityIdentifier("CompletionHeadline")
 
-                        // The cute skin, from themeCopy.ts:197. This shipped
-                        // for a while carrying the letterpress line ("the rack
-                        // can spell, found"), which is type-case vocabulary
-                        // standing in the middle of the peach celebration.
-                        // A rack is letterpress; these letters grow, and what
-                        // you do with them is pick. AppVocabularyTests asserts
-                        // the string so the next drift fails a test rather
-                        // than waiting to be noticed a fourth time.
-                        Text(Vocabulary.completionLine)
-                            .font(CuteFont.body(15, relativeTo: .subheadline))
-                            .foregroundStyle(Cute.inkSoft)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    VStack(spacing: 4) {
-                        Text("\(setTotal) of \(counted(setTotal, "word"))")
-                            .font(CuteFont.body(16, weight: "Bold", relativeTo: .body))
-                            .foregroundStyle(Cute.ink)
-                        Text("\(counted(score, "point")) so far")
-                            .font(CuteFont.body(14, relativeTo: .footnote))
-                            .foregroundStyle(Cute.inkFaint)
-                    }
-                    .monospacedDigit()
-
-                    VStack(spacing: 8) {
-                        // Deliberately not "Done". Completion is not the end
-                        // of the rack: the off-page ladder is still open and
-                        // the board is still live behind this sheet.
-                        Button(action: onDismiss) {
-                            Text(Vocabulary.keepPlaying)
-                                .font(CuteFont.body(15, weight: "SemiBold", relativeTo: .subheadline))
-                                .tracking(2.1)
-                                .textCase(.uppercase)
-                                .foregroundStyle(Cute.paper)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 52)
-                                .background(Capsule().fill(Cute.button))
+                            // The cute skin, from themeCopy.ts:197. This shipped
+                            // for a while carrying the letterpress line ("the rack
+                            // can spell, found"), which is type-case vocabulary
+                            // standing in the middle of the peach celebration.
+                            // A rack is letterpress; these letters grow, and what
+                            // you do with them is pick. AppVocabularyTests asserts
+                            // the string so the next drift fails a test rather
+                            // than waiting to be noticed a fourth time.
+                            Text(Vocabulary.completionLine)
+                                .font(CuteFont.body(15, relativeTo: .subheadline))
+                                .foregroundStyle(Cute.inkSoft)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .buttonStyle(PillPressStyle())
 
-                        // Under the card's button and quieter than it. At the
-                        // default text size and the medium detent the card
-                        // opens at, it is on screen on the iPhone 16 and 17
-                        // (measured 12 November 2026). On the SE it isn't,
-                        // and nor is all of Keep playing: see
-                        // `ShareFromTheCards`.
-                        if let share {
-                            share.accessibilityIdentifier("CardShare")
+                        VStack(spacing: 4) {
+                            Text("\(setTotal) of \(counted(setTotal, "word"))")
+                                .font(CuteFont.body(16, weight: "Bold", relativeTo: .body))
+                                .foregroundStyle(Cute.ink)
+                            Text("\(counted(score, "point")) so far")
+                                .font(CuteFont.body(14, relativeTo: .footnote))
+                                .foregroundStyle(Cute.inkFaint)
                         }
+                        .monospacedDigit()
+
                     }
-                    .padding(.top, 4)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 28)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 28)
-                .frame(maxWidth: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
+
+                // Deliberately not "Done". Completion is not the end of the
+                // rack: the off-page ladder is still open and the board is still
+                // live behind this sheet.
+                CardWayOut(label: Vocabulary.keepPlaying, share: share, onDismiss: onDismiss)
             }
-            .scrollBounceBehavior(.basedOnSize)
 
             if showConfetti {
                 Confetti { showConfetti = false }
@@ -177,6 +163,6 @@ private struct Crown: Shape {
 #Preview("Completion") {
     Color.clear.sheet(isPresented: .constant(true)) {
         CompletionCard(setTotal: 27, score: 118) {}
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.large])
     }
 }

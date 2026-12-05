@@ -440,7 +440,10 @@ struct ContentView: View {
                         .presentationDetents([.large])
                 case .completion(let setTotal, let score):
                     CompletionCard(setTotal: setTotal, score: score, share: cardShare) { model.moment = nil }
-                        .presentationDetents([.medium, .large])
+                        // Large only, with the way out pinned inside the card,
+                        // as the peach card. At medium the SE cut Keep playing
+                        // off (fix 13); see `CompletionCard`.
+                        .presentationDetents([.large])
                 case .runPeach(let word):
                     // From a run's result, which it closes onto: Close, and
                     // no Share (Antoine, 24 November).
