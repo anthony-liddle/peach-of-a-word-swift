@@ -1,1 +1,1 @@
-With VoiceOver on, Continue on the title now starts VoiceOver at the top of the board, on the way back to the title, rather than on a button or letter partway down.
+In Peach rush, End's question now pauses the run: the clock stops and the letters hide while it asks, and Keep playing starts the clock again.
