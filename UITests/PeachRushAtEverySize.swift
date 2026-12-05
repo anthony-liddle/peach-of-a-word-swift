@@ -7,6 +7,15 @@ import XCTest
 /// On an SE at AX5 the prototype measured half a point between the rack's last
 /// row and the pinned controls (`reports/2026-11-24 Timed Mode.md`). This holds
 /// the row above the controls at every size, and says so when it isn't.
+///
+/// **The run's controls and tiles are given time to settle** once the clock
+/// is up, as `RackAtLargeText` gives the board's. Read once, the moment the
+/// clock appeared, the first test failed at XXL on three CI runs of 5 December
+/// 2026, "a control or a tile isn't there", and passed on two others with the
+/// same classes before it. The failure's screen recording showed the run's
+/// board and its controls drawn 0.2 seconds before `Shuffle` was read as
+/// absent: the same settling `RackAtLargeText` met. A control that is really
+/// missing never comes, so it still fails, after `RackAtLargeText.settle`.
 final class PeachRushAtEverySize: XCTestCase {
     private func launch(_ size: String, _ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
@@ -31,14 +40,24 @@ final class PeachRushAtEverySize: XCTestCase {
                 continue
             }
             XCTAssertTrue(window.contains(clock.frame), "\(at): the clock isn't on screen")
-            let tiles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Letter'"))
-                .allElementsBoundByIndex
+            let letters = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Letter'"))
+            let controls = [app.buttons["Shuffle"], app.buttons["Clear"], app.buttons["Delete last letter"]]
+            // Read once, and waited on only if that read says no, so a run in
+            // which all of them are there costs no polling.
+            let there = { letters.count == 8 && controls.allSatisfy { $0.exists } }
+            if !there() {
+                let came = XCTWaiter().wait(for: [expectation(
+                    for: NSPredicate { _, _ in there() }, evaluatedWith: app)],
+                    timeout: RackAtLargeText.settle) == .completed
+                print("PeachRushAtEverySize: \(at): the controls and tiles weren't all there when the "
+                      + "clock was, and " + (came ? "came in the wait" : "hadn't come after the wait"))
+            }
+            let tiles = letters.allElementsBoundByIndex
             XCTAssertEqual(tiles.count, 8, "\(at): not every letter is there")
             // Read only what's there: a read of a missing element makes
             // XCUITest print the whole tree, the rack's letters among it.
-            let controls = [app.buttons["Shuffle"], app.buttons["Clear"], app.buttons["Delete last letter"]]
             guard controls.allSatisfy({ $0.exists }), tiles.allSatisfy({ $0.exists }) else {
-                XCTFail("\(at): a control or a tile isn't there")
+                XCTFail("\(at): a control or a tile isn't there, \(Int(RackAtLargeText.settle))s after the clock")
                 continue
             }
             for control in controls {
