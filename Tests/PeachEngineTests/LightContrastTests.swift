@@ -85,7 +85,9 @@ struct LightContrastTests {
     func fullRankName() throws {
         let meter = Self.appSource("TierMeterView.swift")
         try #require(!meter.isEmpty, "TierMeterView.swift was not found")
-        let site = #/Text\(label\)[\s\S]*?\.foregroundStyle\(completed \? Cute\.(\w+) : Cute\.\w+\)/#
+        // `rankLine(label)` since the top row held a hidden copy of each
+        // name: the same text and font, built in one place for both.
+        let site = #/(?:Text|rankLine)\(label\)[\s\S]*?\.foregroundStyle\(completed \? Cute\.(\w+) : Cute\.\w+\)/#
         let name = try #require(meter.firstMatch(of: site), "the rank name's colour").output.1
         let ink = try Self.token(name)
         for ground in try Self.page() {
