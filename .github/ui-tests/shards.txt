@@ -70,6 +70,17 @@
 # same way. Not in `data-only.txt`: Keep playing is pinned, so it holds on any
 # well-formed board.
 #
+# **And `RackScrollTests`' 468,** on 5 December: CI's own time for it, once its
+# table gained CI's 17 Pro, so CI runs the table's test where it used to skip;
+# it was 62. A desk's 280 put it on shard 4, which then ran its tests for 50
+# minutes and was cancelled at the 60-minute cap. Placed by `balance`'s cost
+# with every other class left where it was: 43.6 minutes on shard 1, against
+# 43.9 on 3, 48.3 on 4 and 54.4 on 2; the slowest data-only share stays
+# shard 2's. On CI's shard times from the last three runs on this map, the
+# slowest shard would have been 38.2, 40.4 and 32.4 minutes with it on shard 1,
+# and 38.9, 39.4 and 37.0 with it on shard 3.
+# Replace it the same way.
+#
 # To rebalance, or to change the number of shards, update the seconds and
 # print a new map:
 #
@@ -92,6 +103,7 @@
 1        WholeWordsAtEverySize              90
 1        VoiceOverStartsAtTheTop            1
 1        CrownCardWayOut                    40
+1        RackScrollTests                    468
 2        ArchivePeachDays                   500
 2        DailyReminder                      145
 2        TitleAndTopRowAtEverySize          107
@@ -132,7 +144,6 @@
 4        WinterCostumesOnTheDay             187
 4        ArchiveGridMetrics                 86
 4        GrowingPeach                       86
-4        RackScrollTests                    62
 4        HowToPlayOnce                      43
 4        ArchiveSheetHeight                 42
 4        RevealButtonReach                  39

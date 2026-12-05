@@ -1,1 +1,1 @@
-Nothing in the game has changed since the last build. Only one check that runs before each build is different: the one that looks at Peach rush at every text size now gives its buttons and letters a moment to appear before it looks for them.
+Nothing in the game has changed since the last build. Only two checks that run before each build are different: the one that counts the letters within reach at the larger text sizes, now on one more phone, and the one that taps a letter, which now scrolls it into reach first.
