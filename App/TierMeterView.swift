@@ -40,6 +40,10 @@ struct TierMeterView: View {
     /// change as the points grow. Nil holds today's score's width.
     var widestScore: Int? = nil
 
+    /// VoiceOver's focus on the way back, so the board can start VoiceOver
+    /// there when the title steps aside. Nil where nothing asks.
+    var homeFocus: AccessibilityFocusState<Bool>.Binding?
+
     /// Off-page points can push the score past reachable. The bar fills to full
     /// and the named rank caps at the top; the overflow is the climb toward the
     /// completion peak, which this bar does not measure.
@@ -522,6 +526,7 @@ struct TierMeterView: View {
         }
         .accessibilitySortPriority(1)
         .accessibilityIdentifier("BoardHome")
+        .modifier(FocusedWhenAsked(focus: homeFocus))
     }
 
     /// Three segments fill the track: on-page set points, off-page discovery
@@ -598,3 +603,12 @@ struct TopRowProbe: ViewModifier {
     }
 }
 #endif
+
+/// VoiceOver's focus, bound only where a binding is passed.
+private struct FocusedWhenAsked: ViewModifier {
+    let focus: AccessibilityFocusState<Bool>.Binding?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let focus { content.accessibilityFocused(focus) } else { content }
+    }
+}
