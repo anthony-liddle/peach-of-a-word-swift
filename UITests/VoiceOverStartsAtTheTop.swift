@@ -19,8 +19,11 @@ import XCTest
 /// if the focus then moves to the top.
 ///
 /// **Only with iOS 27,** whose `XCUIVoiceOverService` turns VoiceOver on in
-/// the simulator and says what it speaks. CI's runners have iOS 26, so it
-/// skips there: run it on an iOS 27 simulator.
+/// the simulator and says what it speaks. CI builds with Xcode 26.6, whose SDK
+/// has no such type, so everything that names it is behind
+/// `#if compiler(>=6.4)`, the Swift that comes with Xcode 27: `#available`
+/// guards only at run time. Built there, and run on iOS 26, both tests skip.
+/// Run them with Xcode 27 on an iOS 27 simulator.
 final class VoiceOverStartsAtTheTop: XCTestCase {
     static let sizes = [("L", "UICTContentSizeCategoryL", false),
                         ("AX1", "UICTContentSizeCategoryAccessibilityM", false),
@@ -30,6 +33,7 @@ final class VoiceOverStartsAtTheTop: XCTestCase {
 
     override func setUp() { continueAfterFailure = true }
 
+    #if compiler(>=6.4)
     override func tearDown() {
         if #available(iOS 27.0, *) {
             MainActor.assumeIsolated {
@@ -71,9 +75,11 @@ final class VoiceOverStartsAtTheTop: XCTestCase {
         play.doubleTap()
         return (vo, try heard(vo))
     }
+    #endif
 
     @MainActor
     func testContinueLandsOnTheWayBackToTheTitle() throws {
+        #if compiler(>=6.4)
         guard #available(iOS 27.0, *) else { throw XCTSkip("XCUIVoiceOverService needs iOS 27") }
         for (size, category, reduceMotion) in Self.sizes {
             let app = XCUIApplication()
@@ -102,6 +108,9 @@ final class VoiceOverStartsAtTheTop: XCTestCase {
             sleep(1)
             app.terminate()
         }
+        #else
+        throw XCTSkip("XCUIVoiceOverService needs Xcode 27's SDK")
+        #endif
     }
 
     /// A run that filled the basket leaves its card owed to the next time the
@@ -111,6 +120,7 @@ final class VoiceOverStartsAtTheTop: XCTestCase {
     /// kept VoiceOver by itself. So it holds what she hears, not the guard.
     @MainActor
     func testAnOwedCardKeepsVoiceOver() throws {
+        #if compiler(>=6.4)
         guard #available(iOS 27.0, *) else { throw XCTSkip("XCUIVoiceOverService needs iOS 27") }
         let run = XCUIApplication()
         run.launchArguments = ["-resetProgress", "1", "-howToPlaySeen", "1",
@@ -140,5 +150,8 @@ final class VoiceOverStartsAtTheTop: XCTestCase {
         // Not printed: the card's lines can carry the board's words.
         XCTAssertFalse(lines.contains { $0.lowercased().hasPrefix(home.label.lowercased()) },
                        "VoiceOver went to the way back, behind the card")
+        #else
+        throw XCTSkip("XCUIVoiceOverService needs Xcode 27's SDK")
+        #endif
     }
 }
