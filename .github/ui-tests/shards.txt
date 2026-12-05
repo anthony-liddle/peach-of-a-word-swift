@@ -49,6 +49,14 @@
 # minute quicker. Fewer moves keep the diff readable, and keep most classes
 # beside the ones they have run beside.
 #
+# **One of those swaps was undone,** `AStartThatFails` back to shard 4 and
+# `ColophonDedication` back to shard 3, so 10 classes move and shard 4 is about
+# a second longer. Without `AStartThatFails`, `AppearanceChoice` ran first on
+# shard 4 after the warm-up, and on the first run of this map a tap of its
+# went unanswered. `AStartThatFails` sorts first (a capital S before a small
+# p), so shard 4 starts as it did. That the order caused the lost tap isn't
+# shown; it is the one thing this map changed beside it.
+#
 # shard  class                              seconds
 1        LayoutBudget                       713
 1        TapTheWell                         316
@@ -92,7 +100,7 @@
 3        WholeTextAtTheLargestSize          48
 3        LicencesList                       37
 3        SoundSwitch                        36
-3        AStartThatFails                    24
+3        ColophonDedication                 23
 3        PrivacyLink                        22
 3        MeterGlyphPlacement                18
 3        FoundListHeaderRow                 17
@@ -110,7 +118,7 @@
 4        ArchiveChevronScale                30
 4        OneBeatPerFind                     25
 4        VibrationSwitch                    25
-4        ColophonDedication                 23
+4        AStartThatFails                    24
 4        CueAtEachMoment                    20
 4        ArchiveWayOut                      18
 4        MessageLineShove                   13
