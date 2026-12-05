@@ -125,6 +125,10 @@ struct ContentView: View {
     /// raises it too. Every change is remembered; see `TitleSchedule.remember`.
     @State private var titleShown: Bool
 
+    /// VoiceOver on the board's way back to the title. See
+    /// `startVoiceOverAtTheTop`.
+    @AccessibilityFocusState private var boardTopFocused: Bool
+
     /// Whether the settings sheet is up, from the title's link.
     @State private var settingsShown = false
 
@@ -673,6 +677,10 @@ struct ContentView: View {
         .onChange(of: model.todayStarted) { _, started in
             if started { Reminder.shared.reschedule() }
         }
+        // Continue, Play or a past day: the title steps aside onto the board.
+        .onChange(of: titleShown) { _, up in
+            if !up { startVoiceOverAtTheTop() }
+        }
         // Where she leaves the app, title or board, so a launch later today
         // reopens there. From the first frame, so a launch that opens on the
         // board forgets a title left up by an earlier one.
@@ -847,6 +855,27 @@ struct ContentView: View {
     private func leaveTitle() {
         if reduceMotion { titleShown = false } else {
             withAnimation(.easeOut(duration: 0.25)) { titleShown = false }
+        }
+    }
+
+    /// **VoiceOver starts at the top of the board** when the title steps
+    /// aside, on the way back to the title at the top left. The board is built
+    /// only once the title has gone, so VoiceOver lost Continue and took what
+    /// sat nearest: Pick word, Shuffle or a letter, by the text size (Antoine's
+    /// VoiceOver sitting, 4 December 2026; `VoiceOverStartsAtTheTop`).
+    ///
+    /// Once the title's fade is over, and only with the board on screen, not
+    /// a card or a sheet, such as the full basket's card a run left owed:
+    /// VoiceOver belongs in it. In the simulator the sheet kept VoiceOver even
+    /// without this guard, so `testAnOwedCardKeepsVoiceOver` holds the
+    /// behaviour rather than the guard.
+    private func startVoiceOverAtTheTop() {
+        boardTopFocused = false
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !titleShown, model.run == nil, model.moment == nil,
+                  archivePresentation == nil, !settingsShown, howToPlay == nil else { return }
+            boardTopFocused = true
         }
     }
 
@@ -1121,7 +1150,8 @@ struct ContentView: View {
                     // Today's board, on the start while the run is offered
                     // or waiting, where its Play asks End's question.
                     onReturnToToday: { Task { await model.returnToToday() } },
-                    widestScore: model.widestScore
+                    widestScore: model.widestScore,
+                    homeFocus: $boardTopFocused
                 )
                 #if DEBUG
                 .modifier(TopRowProbe(standing: standing, streak: model.streak,

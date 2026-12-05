@@ -61,6 +61,10 @@
 # lightest shard, 2, which it makes the longest by about three minutes.
 # Replace it the same way.
 #
+# **And `VoiceOverStartsAtTheTop`,** on 4 December: its 1 is the skip, since it
+# needs iOS 27 and Xcode 27, and CI has neither. On a local iOS 27 simulator
+# its two tests take about three minutes.
+#
 # To rebalance, or to change the number of shards, update the seconds and
 # print a new map:
 #
@@ -81,6 +85,7 @@
 1        LengthCounts                       32
 1        VibrationSwitch                    26
 1        WholeWordsAtEverySize              90
+1        VoiceOverStartsAtTheTop            1
 2        ArchivePeachDays                   500
 2        DailyReminder                      145
 2        TitleAndTopRowAtEverySize          107
