@@ -127,6 +127,7 @@ public func randomPastDay<Generator: RandomNumberGenerator>(
     firstPlayableDayIndex first: Int,
     todayIndex today: Int,
     outcomes: [Int: DayOutcome],
+    ended: Set<Int>,
     using generator: inout Generator
 ) -> Int? {
     guard today > first else { return nil }

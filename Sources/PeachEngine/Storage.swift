@@ -848,6 +848,20 @@ extension GameStorage {
     }
 }
 
+// MARK: An ended board
+
+extension GameStorage {
+    /// Stub, written with its tests first: refuses every day.
+    @discardableResult
+    public func endDay(dayIndex: Int, sourceWord: String) -> Bool { false }
+
+    /// Stub, written with its tests first.
+    public func dayEnded(dayIndex: Int, sourceWord: String) -> Bool { false }
+
+    /// Stub, written with its tests first.
+    public func endedDays(sourceWord: (Int) -> String?) -> Set<Int> { [] }
+}
+
 /// The title's peach as it last stood: one day and its stage.
 ///
 /// Lenient field by field, as every value here is, so a half-written entry

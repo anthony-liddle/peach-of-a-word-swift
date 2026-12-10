@@ -1868,9 +1868,22 @@ final class GameModel {
             firstPlayableDayIndex: Self.firstPlayableStorageIndex,
             todayIndex: Self.todayStorageIndex,
             outcomes: storage.allOutcomes(),
+            ended: endedDays(),
             using: &generator
         ) else { return false }
         return await openArchiveDay(storageDay: day)
+    }
+
+    /// The days whose board was ended under the word each has now: the
+    /// calendar's word once the word lists are in, and before then the word it
+    /// was ended under. The same rule as `peachDays`.
+    private func endedDays() -> Set<Int> {
+        let calendar = lexicon?.calendar
+        return storage.endedDays { day in
+            calendar.flatMap {
+                PeachEngine.sourceWord(calendar: $0, dailyIndex: day - Self.firstPlayableStorageIndex)
+            }
+        }
     }
 
     /// Go back to the live daily.
