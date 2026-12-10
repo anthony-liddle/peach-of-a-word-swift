@@ -851,15 +851,62 @@ extension GameStorage {
 // MARK: An ended board
 
 extension GameStorage {
-    /// Stub, written with its tests first: refuses every day.
+    /// The days whose board was ended, each with the word it was ended under
+    /// (seeing what you missed, decided 10 December 2026).
+    ///
+    /// **Its own key, never pruned, and not a field of `DayOutcome`.** Codable
+    /// re-encoding drops a field it doesn't know, so a build from before this,
+    /// a TestFlight rollback, would erase the mark from every outcome it
+    /// rewrote. So would every writer here that builds a fresh outcome:
+    /// `raiseOutcome`, `raiseOutcomeOnOpening`, `applyImport` and the
+    /// back-fill. A key an older build has never heard of, it never rewrites.
+    /// Kept by day and word, as the word lists are, so a day whose word the
+    /// calendar moved is not ended under the new one.
+    static let endedKey = "peach-of-a-word/ended/v1"
+
+    struct EndedState: Codable {
+        var version = 1
+        var days: [String: String] = [:]
+    }
+
+    func readEnded() -> [String: String] {
+        guard let data = store.data(forKey: Self.endedKey) else { return [:] }
+        return (try? JSONDecoder().decode(EndedState.self, from: data))?.days ?? [:]
+    }
+
+    /// End a day's board, so it takes no more finds and its missing basket
+    /// words show. Returns whether the day is ended.
+    ///
+    /// **Refused to a day with no finds saved under its word,** since the board
+    /// offers it only after a first find. So an ended day always has its
+    /// outcome, from that find, and this leaves the outcome as it was: the
+    /// streak, the calendar's mark and the reminder read it as before.
     @discardableResult
-    public func endDay(dayIndex: Int, sourceWord: String) -> Bool { false }
+    public func endDay(dayIndex: Int, sourceWord: String) -> Bool {
+        guard !loadDayProgress(dayIndex: dayIndex, sourceWord: sourceWord).isEmpty else {
+            return false
+        }
+        var days = readEnded()
+        days[String(dayIndex)] = sourceWord
+        guard let data = try? JSONEncoder().encode(EndedState(days: days)) else { return false }
+        store.set(data, forKey: Self.endedKey)
+        return true
+    }
 
-    /// Stub, written with its tests first.
-    public func dayEnded(dayIndex: Int, sourceWord: String) -> Bool { false }
+    /// Whether a day's board was ended under this word.
+    public func dayEnded(dayIndex: Int, sourceWord: String) -> Bool {
+        readEnded()[String(dayIndex)] == sourceWord
+    }
 
-    /// Stub, written with its tests first.
-    public func endedDays(sourceWord: (Int) -> String?) -> Set<Int> { [] }
+    /// The days ended under the word each has now. `sourceWord` is the day's
+    /// word from the calendar, or nil before the word lists have loaded, when
+    /// the word it was ended under stands in, as in `daysWithTheirWordFound`.
+    public func endedDays(sourceWord: (Int) -> String?) -> Set<Int> {
+        Set(readEnded().compactMap { key, ended in
+            guard let day = Int(key) else { return nil }
+            return (sourceWord(day) ?? ended) == ended ? day : nil
+        })
+    }
 }
 
 /// The title's peach as it last stood: one day and its stage.
@@ -1349,14 +1396,15 @@ extension GameStorage {
         public func eraseAll() { storage.eraseAllForSeeding() }
     }
 
-    /// See `Seeding.eraseAll`. Removes the eight blobs outright rather than
+    /// See `Seeding.eraseAll`. Removes the nine blobs outright rather than
     /// writing empty ones, which is what a fresh install reads as. The
     /// remembered stage goes too, or a reset launch would draw the last test's,
     /// and so does the board in play, or it would open on the last test's past
     /// day.
     func eraseAllForSeeding() {
         for key in [Self.storageKey, Self.archiveKey, Self.outcomesKey, Self.stageKey,
-                    Self.boardKey, Self.runsKey, Self.runInFlightKey, Self.lettersShownKey] {
+                    Self.boardKey, Self.runsKey, Self.runInFlightKey, Self.lettersShownKey,
+                    Self.endedKey] {
             store.set(nil, forKey: key)
         }
     }
