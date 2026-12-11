@@ -11,6 +11,9 @@ import XCTest
 /// reading a word, so a failure prints no board's letters or words.
 enum MissedBoard {
     static let pastBoard = ["-dayOffset", "-14"]
+    /// The day after `pastBoard`, so a test that opens the past board as
+    /// yesterday moves with it.
+    static let dayAfterPastBoard = ["-dayOffset", String(Int(pastBoard[1])! + 1)]
 
     static func launch(_ extra: [String], reset: Bool = true, title: Bool = false,
                        dayOffset: [String] = pastBoard) -> XCUIApplication {
