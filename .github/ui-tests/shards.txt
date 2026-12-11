@@ -81,6 +81,28 @@
 # and 38.9, 39.4 and 37.0 with it on shard 3.
 # Replace it the same way.
 #
+# **And the four `MissedWords` classes,** on 10 December: their 104, 82,
+# 242 and 94 are one local run of each on an iPhone 17 Pro simulator with
+# iOS 26.5 (62, 49, 145 and 56 seconds), times 1.67, the ratio of CI's 468 to
+# a desk's 280 for `RackScrollTests`. Placed by `balance`'s cost with every
+# other class left where it was, on CI's medians over main's last six runs
+# in place of this file's seconds, which no longer match CI: they count shard
+# 4 among the lightest, where `PeachRush` alone runs about 680 on CI against
+# 330 here. On those medians the cost put `Question` and `Offer` on shard 1
+# and `EndedBoard` and `AtEverySize` on 3: 36.3, 36.3, 35.1 and 34.4 minutes
+# of tests.
+#
+# **No placement of them keeps every shard well under 60 minutes on a slow
+# day, because two shards were near it before them.** With about 11 minutes
+# of setup, CI's own class times project the slowest of shards 1 and 3 to
+# 36.9 to 54.8 minutes over those runs and #170's, against 51.7 for shard 1
+# before them. Shard 2 ran 56.6 minutes on main's fa6230e, and shard 4 59.2
+# on #170, with nothing of these on them. A full `balance` on CI's medians
+# moves 51 of 64 classes and only brings the slowest projected job from 57.8
+# to 56.4, since a class's time swings from run to run (`LayoutBudget` took
+# 417 to 780 seconds across them); five shards would bring it to about 46.
+# Replace them with CI's own times.
+#
 # To rebalance, or to change the number of shards, update the seconds and
 # print a new map:
 #
@@ -104,6 +126,8 @@
 1        VoiceOverStartsAtTheTop            1
 1        CrownCardWayOut                    40
 1        RackScrollTests                    468
+1        MissedWordsQuestion                104
+1        MissedWordsOffer                   82
 2        ArchivePeachDays                   500
 2        DailyReminder                      145
 2        TitleAndTopRowAtEverySize          107
@@ -139,10 +163,8 @@
 3        MeterGlyphPlacement                17
 3        MeterTopRung                       16
 3        WholeTextAtTheLargestSize          30
-3        MissedWordsAtEverySize             60
-3        MissedWordsEndedBoard              60
-3        MissedWordsOffer                   60
-3        MissedWordsQuestion                60
+3        MissedWordsEndedBoard              242
+3        MissedWordsAtEverySize             94
 4        DefinitionCardExits                314
 4        TapTheWell                         244
 4        WinterCostumesOnTheDay             187
