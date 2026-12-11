@@ -5,7 +5,9 @@ import XCTest
 /// rarity sheets' ways out, and the start's Play and Peach rush with its
 /// streak. Past AX1 their words stay the size they were, so a long press at
 /// the accessibility sizes shows them large, in the Large Content Viewer
-/// (vault, `reports/2026-11-25 Accessibility Labels.md`, fix 14).
+/// (vault, `reports/2026-11-25 Accessibility Labels.md`, fix 14). The run's
+/// clock and tally too, which stop with End though they're text (Antoine,
+/// 11 December 2026: a run depends on its clock).
 ///
 /// What the viewer would show is asked of the app (`AccessibilityWalk`), since
 /// XCUITest can't see it. That it appears under a finger is a phone check, in
@@ -72,6 +74,16 @@ final class LargeContentOnCappedControls: XCTestCase {
         let running = launch(["-timedRun", "running", "-timedRunFreeze", "52"])
         XCTAssertTrue(running.buttons["RunLeave"].waitForExistence(timeout: 60), "no End")
         check(running, AccessibilityWalk.read(running), identifier: "RunLeave", expected: "End", on: "Peach rush")
+    }
+
+    /// The time left as drawn, and the points and words, on a run frozen at 52
+    /// seconds.
+    func testTheRunsClockAndTally() {
+        let app = launch(["-timedRun", "running", "-timedRunFreeze", "52"])
+        XCTAssertTrue(app.descendants(matching: .any)["RunClock"].waitForExistence(timeout: 60), "no clock")
+        let walk = AccessibilityWalk.read(app)
+        check(app, walk, identifier: "RunClock", expected: "0:52", on: "Peach rush")
+        check(app, walk, identifier: "RunTally", expected: "0 points, 0 words", on: "Peach rush")
     }
 
     func testTheRunsResultButtons() {
