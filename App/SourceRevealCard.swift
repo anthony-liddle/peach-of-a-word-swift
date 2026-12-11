@@ -283,9 +283,15 @@ struct CardWayOut: View {
                     .background(Capsule().fill(Cute.button))
             }
             .buttonStyle(PillPressStyle())
+            // Past AX1 the bar stops growing (below), so a long press shows
+            // the way out large, and Share under it (fix 14).
+            .accessibilityShowsLargeContentViewer { Text(label) }
 
             if let share {
                 share.accessibilityIdentifier("CardShare")
+                    .accessibilityShowsLargeContentViewer {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
             }
         }
         // **The bar's type grows to AX1 and stops**, which is the rule the

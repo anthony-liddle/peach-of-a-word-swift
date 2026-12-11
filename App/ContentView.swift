@@ -2430,6 +2430,16 @@ private struct PillButton: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .accessibilityLabel(label ?? title)
+        // Its words stop growing at AX1 (`Controls`), so at the larger sizes
+        // a long press shows them large (vault, `reports/2026-11-25
+        // Accessibility Labels.md`, fix 14). `LargeContentOnCappedControls`.
+        .accessibilityShowsLargeContentViewer {
+            if kind == .delete {
+                Label(label ?? title, systemImage: "delete.left")
+            } else {
+                Text(title)
+            }
+        }
     }
 }
 

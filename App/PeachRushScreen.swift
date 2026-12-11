@@ -183,6 +183,9 @@ struct PeachRushHeader: View {
         }
         .buttonStyle(PillPressStyle())
         .accessibilityIdentifier("RunLeave")
+        // The header stops growing at AX1, so a long press shows End large,
+        // as on the board's pills. `LargeContentOnCappedControls`.
+        .accessibilityShowsLargeContentViewer { Text(Vocabulary.runEnd) }
     }
 
     /// Back to the title before Start, as the board's chevron is drawn and
@@ -266,7 +269,8 @@ struct PeachRushHeader: View {
 
 /// Start, Resume and On to the basket: where the controls will be, so the
 /// thumb is already there. The caller caps its text size, so its height,
-/// read from the environment, is capped too.
+/// read from the environment, is capped too, and a long press shows its
+/// words large past the cap (fix 14).
 struct PeachRushButton: View {
     let title: String
     let identifier: String
@@ -287,6 +291,7 @@ struct PeachRushButton: View {
         }
         .buttonStyle(PillPressStyle())
         .accessibilityIdentifier(identifier)
+        .accessibilityShowsLargeContentViewer { Text(title) }
     }
 }
 
@@ -400,9 +405,13 @@ struct PeachRushResult: View {
                     }
                     .buttonStyle(PillPressStyle())
                     .accessibilityIdentifier("RunShare")
+                    .accessibilityShowsLargeContentViewer {
+                        Label(Vocabulary.runShare, systemImage: "square.and.arrow.up")
+                    }
                     Button(action: onTitle) { pill(Vocabulary.runDone, systemImage: nil) }
                         .buttonStyle(PillPressStyle())
                         .accessibilityIdentifier("RunDone")
+                        .accessibilityShowsLargeContentViewer { Text(Vocabulary.runDone) }
                 }
             }
             // As the board's controls: the words grow to AX1 and stop, so the
@@ -508,6 +517,10 @@ struct TitleRunButton: View {
     var streak = 0
     /// "TitleRun" on the title, "StartRush" on the start.
     var identifier = "TitleRun"
+    /// A long press shows the name, the detail and the streak large: on the
+    /// start, where its text stops at AX1 (`StartChoice`). On the title its
+    /// text grows, so there's nothing to show larger.
+    var showsLargeContent = false
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 46
     /// Observed, so "1:30" turns to "3:00" as Longer clock is switched on.
@@ -543,6 +556,12 @@ struct TitleRunButton: View {
         case .played: line
         }
         return streak > 0 ? "\(said), \(Vocabulary.runStreakSpoken(streak))" : said
+    }
+
+    /// What a long press shows: the name, the detail as drawn, and the streak.
+    private var largeContent: String {
+        let shown = "\(Vocabulary.runName), \(detail)"
+        return streak > 0 ? "\(shown), \(Vocabulary.runStreakSpoken(streak))" : shown
     }
 
     /// The streak: the basket streak's flame and the count, after the detail.
@@ -610,6 +629,25 @@ struct TitleRunButton: View {
         .accessibilityAddTraits(.isButton)
         .spokenName("\(Vocabulary.runName), \(spoken)", shown: Vocabulary.runName)
         .accessibilityIdentifier(identifier)
+        .modifier(LargeContentWhen(shows: showsLargeContent) {
+            Label(largeContent, systemImage: "timer")
+        })
+    }
+}
+
+/// The Large Content Viewer where a caller asks for it: `TitleRunButton` is
+/// capped on the start and grows on the title, and only the capped one needs
+/// its words shown large.
+private struct LargeContentWhen<Large: View>: ViewModifier {
+    let shows: Bool
+    @ViewBuilder let large: () -> Large
+
+    func body(content: Content) -> some View {
+        if shows {
+            content.accessibilityShowsLargeContentViewer(large)
+        } else {
+            content
+        }
     }
 }
 
@@ -627,7 +665,7 @@ struct StartChoice: View {
             PeachRushButton(title: Vocabulary.titlePlay, identifier: "StartPlay", action: onPlay)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             TitleRunButton(offer: model.runOffer, ready: true, streak: model.rushStreak,
-                           identifier: "StartRush", action: onRush)
+                           identifier: "StartRush", showsLargeContent: true, action: onRush)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }
