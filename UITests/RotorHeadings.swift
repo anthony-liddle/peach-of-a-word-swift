@@ -1,7 +1,8 @@
 import XCTest
 
 /// The headings VoiceOver's rotor lists, so a swipe by headings goes straight
-/// to what each screen is about: the board's rank, each card's word, Past
+/// to what each screen is about: the board's rank, each card's word, the crown
+/// card's headline as the other cards' words (Antoine, 11 December 2026), Past
 /// days' title above its month, and How the words work's title (vault,
 /// `reports/2026-11-25 Accessibility Labels.md`, fix 15).
 ///
@@ -46,6 +47,19 @@ final class RotorHeadings: XCTestCase {
         let revealed = AccessibilityWalk.read(peach).headings
         XCTAssertTrue(revealed.contains(peach.staticTexts["RevealWord"].label),
                       "the peach card's headings are \(revealed)")
+    }
+
+    /// The crown's name, first on its card. The meter names the crown too, but
+    /// the card covers the board, so the meter's isn't heard under it.
+    func testTheCrownCardsHeadlineIsAHeading() {
+        let app = launch(["-seedBoard", "almost", "-exposeFindNext", "1", "-reduceMotion", "1"])
+        let fill = app.buttons["DebugFillBasket"]
+        XCTAssertTrue(fill.waitForExistence(timeout: 60), "no basket to fill")
+        fill.tap()
+        let headline = app.staticTexts["CompletionHeadline"]
+        XCTAssertTrue(headline.waitForExistence(timeout: 10), "no crown card")
+        let headings = AccessibilityWalk.read(app).headings
+        XCTAssertEqual(headings.first, headline.label, "the crown card's headings are \(headings)")
     }
 
     /// Past days' title, then its month's, which was a heading already.
