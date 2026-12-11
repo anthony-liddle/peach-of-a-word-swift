@@ -651,6 +651,9 @@ struct WeekStrip: View {
                     .buttonStyle(.plain)
                     .disabled(!ready)
                     .spokenName(label(day), shown: "\(number(day))")
+                    // A long press at the accessibility sizes shows the date
+                    // large, as Past days' cells do. See `ArchiveCell`.
+                    .accessibilityShowsLargeContentViewer { Text(date(day)) }
                     .accessibilityIdentifier(day.isToday ? "WeekToday" : "WeekDay")
                 }
             }
@@ -664,9 +667,13 @@ struct WeekStrip: View {
         Foundation.Calendar.current.component(.day, from: day.date)
     }
 
+    /// The date, as it's heard and as a long press shows it.
+    private func date(_ day: ArchiveDay) -> String {
+        day.date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+    }
+
     /// The calendar's words: the date, then what Past days says of the day.
     private func label(_ day: ArchiveDay) -> String {
-        ([day.date.formatted(.dateTime.weekday(.wide).day().month(.wide))] + day.said)
-            .joined(separator: ", ")
+        ([date(day)] + day.said).joined(separator: ", ")
     }
 }
