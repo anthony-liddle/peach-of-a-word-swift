@@ -289,6 +289,8 @@ struct ArchiveSheet: View {
         Text(Vocabulary.archiveTitle)
             .font(CuteFont.display(22, relativeTo: .title3))
             .foregroundStyle(Cute.ink)
+            // A heading, above the month's (fix 15).
+            .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Self.gutter)
             // The grabber sits above this. Without the top padding the title is

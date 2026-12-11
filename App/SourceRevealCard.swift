@@ -149,6 +149,8 @@ private struct RevealContent: View {
                         // So `ShareFromTheCards` can read the board's own word
                         // off the card and hold the share to never naming it.
                         .accessibilityIdentifier("RevealWord")
+                        // The card's word, as its heading (fix 15).
+                        .accessibilityAddTraits(.isHeader)
                         .font(CuteFont.display(38, relativeTo: .largeTitle))
                         .foregroundStyle(Cute.ink)
                         .lineLimit(1)
