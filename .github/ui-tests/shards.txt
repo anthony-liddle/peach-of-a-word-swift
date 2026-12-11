@@ -29,8 +29,12 @@
 #   class left where it was, on these medians and a desk's times for them
 #   scaled to CI's: `Question` and `Offer` on shard 1, `EndedBoard` and
 #   `AtEverySize` on 3.
+# - `MeterDivider`: none yet. 64 seconds on a desk's iPhone SE, scaled by
+#   the 1.47 that the smoke set's classes ran slower on CI than in the same
+#   desk run, and placed on shard 1 by `balance`'s cost with every other class
+#   left where it was.
 #
-# **On these, the shards' tests come to 35.1, 36.3, 34.4 and 34.4 minutes,**
+# **On these, the shards' tests come to 36.7, 36.3, 34.4 and 34.4 minutes,**
 # and each job spends about 11 more booting and warming up. A slow day runs
 # longer: #170's shard 4 took 59.2 minutes, and `main`'s shard 2 took 56.6 on
 # its merge, so the shard jobs may run 75 (`test.yml`). Five shards would mean
@@ -61,6 +65,7 @@
 1        RackScrollTests                    535
 1        MissedWordsQuestion                63
 1        MissedWordsOffer                   51
+1        MeterDivider                       95
 2        ArchivePeachDays                   474
 2        DailyReminder                      155
 2        TitleAndTopRowAtEverySize          117
