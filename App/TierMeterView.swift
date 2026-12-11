@@ -529,22 +529,32 @@ struct TierMeterView: View {
         .modifier(FocusedWhenAsked(focus: homeFocus))
     }
 
-    /// Three segments fill the track: on-page set points, off-page discovery
-    /// points, then the transparent remainder.
+    /// Segments fill the track: on-page set points, a thin divider where
+    /// off-page points follow them, the off-page discovery points, then the
+    /// transparent remainder.
     ///
     /// **The two-tone fill is the point of this bar.** Set points render in the
     /// on-page colour and off-page points in the discovery purple, so where the
     /// score came from reads at a glance. Set plus off-page is the score, so the
     /// coloured portion is exactly the fraction reached.
+    ///
+    /// **The divider is the track showing through** (`MeterFill`). The pink
+    /// and the purple are one grey in grayscale, so without it the split was
+    /// said by colour alone (vault, `reports/2026-11-25 Accessibility
+    /// Labels.md`, fix 12). It's taken from the wider colour, so a first rarer
+    /// find keeps its whole width, and it moves with the fill under the same
+    /// animation, so with Reduce Motion it moves no more than the fill does.
     private var track: some View {
         GeometryReader { geo in
-            let total = max(standing.reachable, standing.score)
-            let unit = total > 0 ? geo.size.width / CGFloat(total) : 0
+            let fill = MeterFill(setPoints: standing.setPoints, offPagePoints: standing.offPagePoints,
+                                 reachable: standing.reachable, width: geo.size.width)
             HStack(spacing: 0) {
                 Rectangle().fill(Cute.accent)
-                    .frame(width: min(geo.size.width, CGFloat(standing.setPoints) * unit))
+                    .frame(width: fill.pinkEnd)
+                Color.clear
+                    .frame(width: fill.gap)
                 Rectangle().fill(Cute.discovery)
-                    .frame(width: min(geo.size.width, CGFloat(standing.offPagePoints) * unit))
+                    .frame(width: fill.end - fill.purpleStart)
                 Spacer(minLength: 0)
             }
         }

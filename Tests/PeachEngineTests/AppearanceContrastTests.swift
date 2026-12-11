@@ -134,6 +134,9 @@ struct AppearanceContrastTests {
     static let controls: [Pair] = [
         Pair(fg: "accent", bg: "paperDeep", what: "the meter's pink fill, and a switch that is on"),
         Pair(fg: "discovery", bg: "paperDeep", what: "the meter's purple fill"),
+        // The divider between them is the track showing through.
+        Pair(fg: "paperDeep", bg: "accent", what: "the meter's divider against its pink"),
+        Pair(fg: "paperDeep", bg: "discovery", what: "the meter's divider against its purple"),
         Pair(fg: "ink", bg: "paper", what: "the meter's outline, and today's ring"),
     ]
 
