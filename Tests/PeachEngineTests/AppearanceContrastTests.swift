@@ -180,6 +180,86 @@ struct AppearanceContrastTests {
         }
     }
 
+    // MARK: - A placed tile
+
+    /// `TileButton`, from its declaration to the end of its body.
+    static let tileButton: String = {
+        let board = appSource("ContentView.swift")
+        guard let start = board.range(of: "private struct TileButton: View {") else { return "" }
+        let rest = board[start.upperBound...]
+        guard let end = rest.range(of: "\n}\n") else { return "" }
+        return String(rest[..<end.lowerBound])
+    }()
+
+    /// The product of every `.opacity(placed ? N : 1)` in `text`.
+    static func placedOpacity(_ text: Substring) throws -> Double {
+        try text.matches(of: #/\.opacity\(placed \? ([0-9.]+) : 1\)/#)
+            .map { try #require(Double($0.output.1)) }
+            .reduce(1, *)
+    }
+
+    /// A placed tile, as `TileButton` draws it, over `ground`: the face and the
+    /// letter on it.
+    ///
+    /// Three opacities can dim it, and where each sits says what it dims: one
+    /// in `face` before its overlay dims the face, one on the letter in that
+    /// overlay dims the letter, and one on the whole tile dims both, after the
+    /// letter is drawn over the face. Composed as SwiftUI does, with alpha:
+    /// on `main` the whole tile was at 0.32, so the letter and the face each
+    /// came out at 0.32 over the page.
+    static func placedTile(_ a: Appearance, over ground: UInt32) throws -> (letter: UInt32, face: UInt32, said: String) {
+        let tile = Self.tileButton
+        try #require(!tile.isEmpty, "TileButton was not found in ContentView.swift")
+        let faceVar = try #require(tile.range(of: "private var face: some View {"), "TileButton's face")
+        let faceBody = tile[faceVar.upperBound...]
+        let overlay = try #require(faceBody.range(of: ".overlay {"), "the face's letter overlay")
+        let faceEnd = try #require(faceBody.range(of: "\n    }\n"), "the end of the face")
+        let faceShapes = faceBody[..<overlay.lowerBound]
+        let letterChain = faceBody[overlay.upperBound..<faceEnd.lowerBound]
+        let outside = tile[..<faceVar.lowerBound] + tile[faceEnd.upperBound...]
+
+        let colourSite = #/\.foregroundStyle\(placed \? Cute\.(\w+) : Cute\.ink\)/#
+        let letterName = try #require(letterChain.firstMatch(of: colourSite), "the placed letter's colour").output.1
+        let faceAlpha = try Self.placedOpacity(faceShapes)
+        let letterAlpha = try Self.placedOpacity(letterChain)
+        let whole = try Self.placedOpacity(Substring(outside))
+
+        let letterRGB = try Self.colour(String(letterName), a)
+        let faceRGB = try Self.colour("tileFace", a)
+        // The face alone: tileFace at faceAlpha, the whole tile at `whole`.
+        let face = Self.over(faceRGB, opacity: whole * faceAlpha, ground)
+        // The letter over the face inside the tile, then the tile over the page.
+        var letter: UInt32 = 0
+        for shift: UInt32 in [16, 8, 0] {
+            let l = Double((letterRGB >> shift) & 0xFF), f = Double((faceRGB >> shift) & 0xFF)
+            let g = Double((ground >> shift) & 0xFF)
+            let inside = letterAlpha * l + (1 - letterAlpha) * faceAlpha * f
+            let alpha = letterAlpha + (1 - letterAlpha) * faceAlpha
+            letter |= UInt32((whole * inside + (1 - whole * alpha) * g).rounded()) << shift
+        }
+        let said = String(format: "Cute.%@ at %.2f on Cute.tileFace at %.2f, the tile at %.2f, in %@",
+                          String(letterName), letterAlpha, faceAlpha, whole, a.rawValue)
+        return (letter, face, said)
+    }
+
+    /// Fix 10 (vault, `reports/2026-11-25 Accessibility Labels.md`; Antoine,
+    /// 25 November: "lift it to 3:1"). A placed tile's letter was 1.6:1 on its
+    /// face, since the whole tile dimmed to 0.32. A player reading back the
+    /// letters already used reads them here. Held under half a live letter's
+    /// ratio too, so it still reads as used, not as a tile to tap.
+    @Test("a placed tile's letter reads at 3:1 on its face, and under half a live letter's",
+          arguments: Appearance.allCases)
+    func placedTileLetter(_ a: Appearance) throws {
+        let live = Self.contrast(try Self.colour("ink", a), try Self.colour("tileFace", a))
+        for ground in [try Self.colour("paper", a), try Self.colour("pageFoot", a)] {
+            let (letter, face, said) = try Self.placedTile(a, over: ground)
+            let r = Self.contrast(letter, face)
+            let on = String(format: "over #%06X: %.2f:1", ground, r)
+            #expect(r >= 3, "\(said) \(on)")
+            #expect(r <= live / 2, "\(said) \(on), past half a live letter's \(String(format: "%.2f", live))")
+        }
+    }
+
     /// The big pink buttons are the brightest thing on a dark page, and Antoine
     /// asked that they can be toned down in one place.
     @Test("every big pink button fills from Cute.button, one token")
