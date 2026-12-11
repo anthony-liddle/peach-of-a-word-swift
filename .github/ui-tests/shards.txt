@@ -33,8 +33,13 @@
 #   the 1.47 that the smoke set's classes ran slower on CI than in the same
 #   desk run, and placed on shard 1 by `balance`'s cost with every other class
 #   left where it was.
+# - `LargeContentOnCappedControls`, `LargeContentOnTheDays` and
+#   `RotorHeadings`: none yet. 77, 19 and 35 seconds on a desk's iPhone 16,
+#   scaled by the same 1.47, and placed by `balance`'s cost with every other
+#   class left where it was: `LargeContentOnCappedControls` on shard 3, the
+#   other two on 4.
 #
-# **On these, the shards' tests come to 36.7, 36.3, 34.4 and 34.4 minutes,**
+# **On these, the shards' tests come to 36.7, 36.3, 36.2 and 35.7 minutes,**
 # and each job spends about 11 more booting and warming up. A slow day runs
 # longer: #170's shard 4 took 59.2 minutes, and `main`'s shard 2 took 56.6 on
 # its merge, so the shard jobs may run 75 (`test.yml`). Five shards would mean
@@ -103,6 +108,7 @@
 3        WholeTextAtTheLargestSize          49
 3        MissedWordsEndedBoard              223
 3        MissedWordsAtEverySize             67
+3        LargeContentOnCappedControls       113
 4        DefinitionCardExits                311
 4        TapTheWell                         315
 4        WinterCostumesOnTheDay             189
@@ -119,3 +125,5 @@
 4        AppearanceChoice                   73
 4        DaysFromTheWeb                     114
 4        PeachRush                          695
+4        LargeContentOnTheDays              28
+4        RotorHeadings                      51
