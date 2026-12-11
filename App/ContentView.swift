@@ -146,6 +146,15 @@ struct ContentView: View {
     /// waits, paused, and what End goes on to. See `intoTheBasket`.
     @State private var askingForBasket = false
     @State private var basketAfterEnd: (() -> Void)?
+    /// Seeing what you missed: the question before the board ends, and
+    /// whether it ended on this screen, so the reveal is brought into view and
+    /// takes VoiceOver's focus.
+    @State private var askingToEnd = false
+    @State private var endedHere = false
+    /// Asked once as the board ends, and cleared once the reveal is in view.
+    /// A request rather than a change to watch: the ended board is a scroll
+    /// view made new at that moment, and a new view sees no change.
+    @State private var revealWanted = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -453,6 +462,18 @@ struct ContentView: View {
                         provenance: model.glossProvenance,
                         share: nil,
                         closeLabel: Vocabulary.close
+                    ) { model.moment = nil }
+                        .presentationDetents([.large])
+                case .missedPeach(let word):
+                    // Missed on a board that was ended: Close, no Share, and
+                    // nothing on it about finding it.
+                    SourceRevealCard(
+                        word: word,
+                        entry: model.sourceEntries[word],
+                        provenance: model.glossProvenance,
+                        share: nil,
+                        closeLabel: Vocabulary.close,
+                        found: false
                     ) { model.moment = nil }
                         .presentationDetents([.large])
                 case .definition(let word, let category, let origin):
@@ -946,10 +967,25 @@ struct ContentView: View {
         // on the found list is what makes "fits" mean "fits with a list worth
         // having" rather than "fits with the list crushed to nothing", which is
         // the bug this replaces.
-        ViewThatFits(in: .vertical) {
-            fixedLayout
-            scrollingFallback
+        //
+        // **An ended board always scrolls.** It has no controls, so at the
+        // accessibility sizes the fixed layout fitted, pinned the meter, the
+        // well and the letters, and left the list, the reveal in it, a strip at
+        // its minimum height. The fixed layout is there to keep the tiles quick
+        // to tap, and an ended board takes no taps (`MissedWordsAtEverySize`).
+        Group {
+            if endedBoard {
+                scrollingFallback
+            } else {
+                ViewThatFits(in: .vertical) {
+                    fixedLayout
+                    scrollingFallback
+                }
+            }
         }
+        // The focus and the scroll are for the board ended on this screen, and
+        // only that one.
+        .onChange(of: model.storageDayIndex) { endedHere = false }
         // The other two ways back, beside the chevron: the swipe from the left
         // edge (`EdgeSwipeBack`), and VoiceOver's two-finger scrub, which is
         // how a VoiceOver user says "back" anywhere in iOS.
@@ -1071,44 +1107,77 @@ struct ContentView: View {
     /// bar is there: the last of the found list scrolls up clear of it instead
     /// of passing underneath.
     private var scrollingFallback: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                header
-                ComposingStick(word: model.composedWord, feedback: wellFeedback,
-                               feedbackSeq: model.feedbackSeq, glint: model.glint,
-                               onOpen: wellOpens, slideCancelsTap: false)
-                    #if DEBUG
-                    .modifier(BoardMoveProbe(cardOpen: completionCardOpen))
-                    #endif
-                TypeCase(model: model, commitOnTouchDown: false, hidden: model.startUp)
-                // The start's line scrolls with the tiles; its buttons pin
-                // where the controls do.
-                if model.startUp { StartLine() }
-                foundList
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 14) {
+                    header
+                    ComposingStick(word: model.composedWord, feedback: wellFeedback,
+                                   feedbackSeq: model.feedbackSeq, glint: model.glint,
+                                   onOpen: wellOpens, slideCancelsTap: false)
+                        #if DEBUG
+                        .modifier(BoardMoveProbe(cardOpen: completionCardOpen))
+                        #endif
+                    if endedBoard {
+                        EndedLetters(letters: model.rackOrder.map { model.tiles[$0].letter })
+                    } else {
+                        TypeCase(model: model, commitOnTouchDown: false, hidden: model.startUp)
+                    }
+                    // The start's line scrolls with the tiles; its buttons pin
+                    // where the controls do.
+                    if model.startUp { StartLine() }
+                    foundList
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 8)
+            // The reveal appears above the key, where the list ends, and is
+            // brought into view with its heading at the top, once its layout
+            // is in.
+            .task(id: revealWanted) {
+                guard revealWanted else { return }
+                try? await Task.sleep(for: .milliseconds(150))
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) {
+                    proxy.scrollTo(MissedSection.headingID, anchor: .top)
+                }
+                revealWanted = false
+            }
+            #if DEBUG
+            .modifier(ScrollToMissed(proxy: proxy))
+            #endif
         }
         // So content past the fold can be screenshotted. Without it the whole
         // screen is one scroll view at these sizes, simctl cannot scroll, and
         // anything below the fold could only be reasoned about.
         .modifier(DebugScrollAnchor())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Group {
-                if model.startUp { startChoice } else { Controls(model: model) }
+            // An ended board has no controls: none of them would do anything.
+            // The start's buttons come first (`endedBoard`).
+            if !endedBoard {
+                Group {
+                    if model.startUp { startChoice } else { Controls(model: model) }
+                }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 8)
+                    // The page's own foot colour, carried through the home
+                    // indicator, so the bar reads as the bottom of the page
+                    // rather than as a panel laid over it.
+                    .background(Cute.pageFoot.ignoresSafeArea(edges: .bottom))
             }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 8)
-                // The page's own foot colour, carried through the home
-                // indicator, so the bar reads as the bottom of the page rather
-                // than as a panel laid over it.
-                .background(Cute.pageFoot.ignoresSafeArea(edges: .bottom))
         }
     }
 
-    /// The well's line: the start's while it's up, otherwise the board's.
+    /// The basket's board, ended, with no run on it and the start gone. **The
+    /// start comes first:** today's board ended while today's run is still to
+    /// play opens on the start, with its blank tiles, Play and Peach rush, as
+    /// any day does, and Play opens the ended board.
+    private var endedBoard: Bool { model.boardEnded && model.run == nil && !model.startUp }
+
+    /// The well's line: the start's while it's up, an ended board's, otherwise
+    /// the board's.
     private var wellFeedback: GameModel.Feedback {
-        model.startUp ? .rejected(Vocabulary.startReady) : model.feedback
+        if model.startUp { return .rejected(Vocabulary.startReady) }
+        if endedBoard { return .rejected(Vocabulary.missedWell) }
+        return model.feedback
     }
 
     /// The start's two buttons, the title's own: Play shows today's letters
@@ -1189,12 +1258,37 @@ struct ContentView: View {
                               standing: standing, boardDate: model.boardDate,
                               definitions: model.definitions,
                               provenance: model.glossProvenance,
-                              glint: model.glint) { word in
+                              glint: model.glint,
+                              missed: model.missedWords,
+                              onEnd: model.offersEnd ? { askingToEnd = true } : nil,
+                              onMissed: { model.revealMissed($0) },
+                              endedHere: endedHere) { word in
                     model.revealFound(word)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The question before the board ends: the system alert, as End's
+        // question is, with Cancel as the default. Its button is plain, not
+        // red (decided 10 December 2026).
+        .alert(Vocabulary.missedTitle, isPresented: $askingToEnd) {
+            Button(Vocabulary.missedButton) {
+                model.endBoard()
+                endedHere = model.boardEnded
+                revealWanted = model.boardEnded
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(Vocabulary.missedMessage(rank: model.rankName, pastDay: model.isArchiveBoard))
+        }
+        #if DEBUG
+        // `-askEndBoard 1` opens the question, for the pictures.
+        .task {
+            guard UserDefaults.standard.bool(forKey: "askEndBoard"), model.offersEnd else { return }
+            try? await Task.sleep(for: .seconds(2))
+            askingToEnd = true
+        }
+        #endif
     }
 
     /// **The status row is no longer pinned, and that reverses Bea's own
@@ -1330,11 +1424,17 @@ struct ContentView: View {
     /// came back from the fallback with it, so the cell that had already
     /// crossed the line is inside it again by a wide margin.
     private var scrollingList: some View {
-        ScrollView {
-            // Padding inside the scrolled content, so at rest the fade eats
-            // this rather than the first row. Without it the summary line sat
-            // inside the gradient and rendered dimmed while fully in view.
-            foundList.padding(.vertical, 16)
+        ScrollViewReader { proxy in
+            ScrollView {
+                // Padding inside the scrolled content, so at rest the fade eats
+                // this rather than the first row. Without it the summary line
+                // sat inside the gradient and rendered dimmed while fully in
+                // view.
+                foundList.padding(.vertical, 16)
+            }
+            #if DEBUG
+            .modifier(ScrollToMissed(proxy: proxy))
+            #endif
         }
         .scrollIndicators(.hidden)
         // Debug only: anchoring to the bottom shows the scrolled state, which

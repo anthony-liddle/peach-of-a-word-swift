@@ -4,82 +4,37 @@
 # class is on none or on two, or a line names a class that is gone, so a new
 # test class means a new line here (and in `data-only.txt`, if it reads data).
 #
-# **Balanced on time, not on count.** The seconds are each class's median over
-# five sharded runs of the whole suite on 29 October 2026, and are only used to
-# balance: nothing fails if they drift. Sharded times, not the single
-# simulator's, because the classes do not slow evenly: on shards
-# `LayoutBudget` took 675 to 865 seconds against a single-simulator median of
-# 552, while the suite as a whole ran 13% over, so a map balanced on the
-# single simulator left its shard 2 to 4 minutes behind the rest.
+# **Balanced on time, not on count.** The seconds are CI's own: each class's
+# median over the six runs of the whole suite on `main` between 5 and 11
+# December 2026, on the shards, and are only used to balance: nothing fails if
+# they drift. Sharded times, not the single simulator's, because the classes
+# do not slow evenly: in October, on shards, `LayoutBudget` took 675 to 865
+# seconds against a single-simulator median of 552, while the suite as a whole
+# ran 13% over. Until 11 December the seconds were 29 October's medians, with
+# later classes at one local run each, and they no longer matched CI: they
+# counted shard 4 among the lightest, where `PeachRush` alone runs 695.
 #
-# **Two exceptions, which came after.** `WinterCostumesOnTheDay`'s 187 is its
-# one run on a single simulator, in #106's CI on 29 October, and
-# `BackToTheDayYouWereOn`'s 201 is its one run of seven tests on a local
-# iPhone 17 simulator on 5 November, added to the lightest shard rather than
-# rebalancing the map.
-# On a shard either may run over. Replace each with its sharded median once
-# there is one.
+# Where a class has fewer than six of those runs:
 #
-# **Two more, `KeyAtEverySize` and `AStartThatFails`,** came on 5 November:
-# their 63 and 6 are one local run each, on an iPhone SE. Replace them with
-# their sharded medians too.
+# - `RackScrollTests`: the two since 5 December, when CI's 17 Pro started
+#   running its table's test, which it used to skip.
+# - `CrownCardWayOut`: the four since it came, on 5 December. Not in
+#   `data-only.txt`: Keep playing is pinned, so it holds on any well-formed
+#   board.
+# - `VoiceOverStartsAtTheTop`: 0, the skip, since it needs iOS 27 and Xcode 27
+#   and CI has neither. On a local iOS 27 simulator its two tests take about
+#   three minutes.
+# - The four `MissedWords` classes: their one run, in #171's CI on 11
+#   December. They were placed before it, by `balance`'s cost with every other
+#   class left where it was, on these medians and a desk's times for them
+#   scaled to CI's: `Question` and `Offer` on shard 1, `EndedBoard` and
+#   `AtEverySize` on 3.
 #
-# **And `SoundWithTheRingerOff`,** on 9 November: its 10 is one local run on an
-# iPhone 17 simulator, added to the lightest shard. Replace it the same way.
-#
-# **And `ShareFromTheCards`,** on 12 November: its 130 is one local run on an
-# iPhone 17 simulator, added to the lightest shard. Replace it the same way.
-#
-# **And `LengthCounts`,** on 21 November: its 32 is one local run on an iPhone
-# 17 Pro Max simulator, added to the lightest shard. Replace it the same way.
-#
-# **And `VibrationSwitch`,** on 21 November: its 26 is one local run on an
-# iPhone 17 Pro Max simulator, added to the lightest shard. Replace it the same
-# way.
-#
-# **And `WholeWordsAtEverySize`,** on 24 November: its 90 is one local run on
-# an iPhone SE simulator, added to the lightest shard. Replace it the same way.
-#
-# **And `PeachRush` and `PeachRushAtEverySize`,** on 24 November: their 185 and
-# 50 are one local run each on an iPhone SE simulator, added to shards 4 and 2,
-# the two lightest once `WholeWordsAtEverySize` was in. Replace them the same
-# way. `PeachRush` is 330 since 25 November, from SE runs of its 14 tests
-# once a run's words carried into the basket, its peach of a word's card was
-# owed to the next screen, and its two sounds played. Shard 4 stays its home:
-# moved to the lightest, shard 1, it would make that one the longest.
-#
-# **And `HiddenFromVoiceOver`,** on 25 November: its 16 is one local run on an
-# iPhone 17 Pro simulator, added to the lightest shard, 2. Replace it the same
-# way.
-#
-# **And `WholeTextAtTheLargestSize`,** on 3 December: its 30 is one local run
-# on an iPhone SE simulator, added to the lightest shard, 3. Replace it the
-# same way.
-#
-# **And `RankChangeHoldsTheBoard`,** on 4 December: its 460 is one local run
-# of each of its two tests on an iPhone 17 Pro simulator, added to the
-# lightest shard, 2, which it makes the longest by about three minutes.
-# Replace it the same way.
-#
-# **And `VoiceOverStartsAtTheTop`,** on 4 December: its 1 is the skip, since it
-# needs iOS 27 and Xcode 27, and CI has neither. On a local iOS 27 simulator
-# its two tests take about three minutes.
-#
-# **And `CrownCardWayOut`,** on 5 December: its 40 is one local run
-# on an iPhone 17 Pro simulator, added to the lightest shard, 1. Replace it the
-# same way. Not in `data-only.txt`: Keep playing is pinned, so it holds on any
-# well-formed board.
-#
-# **And `RackScrollTests`' 468,** on 5 December: CI's own time for it, once its
-# table gained CI's 17 Pro, so CI runs the table's test where it used to skip;
-# it was 62. A desk's 280 put it on shard 4, which then ran its tests for 50
-# minutes and was cancelled at the 60-minute cap. Placed by `balance`'s cost
-# with every other class left where it was: 43.6 minutes on shard 1, against
-# 43.9 on 3, 48.3 on 4 and 54.4 on 2; the slowest data-only share stays
-# shard 2's. On CI's shard times from the last three runs on this map, the
-# slowest shard would have been 38.2, 40.4 and 32.4 minutes with it on shard 1,
-# and 38.9, 39.4 and 37.0 with it on shard 3.
-# Replace it the same way.
+# **On these, the shards' tests come to 35.1, 36.3, 34.4 and 34.4 minutes,**
+# and each job spends about 11 more booting and warming up. A slow day runs
+# longer: #170's shard 4 took 59.2 minutes, and `main`'s shard 2 took 56.6 on
+# its merge, so the shard jobs may run 75 (`test.yml`). Five shards would mean
+# six macOS jobs at once, against the account's five.
 #
 # To rebalance, or to change the number of shards, update the seconds and
 # print a new map:
@@ -91,67 +46,71 @@
 # XCTest's order, whatever their order here.
 #
 # shard  class                              seconds
-1        LayoutBudget                       779
-1        ArchiveBeaFirstOpen                203
-1        RungSheetDefinitions               139
-1        RackShape                          23
-1        OneBeatPerFind                     22
-1        KeyAtEverySize                     63
-1        TransferFromTheWebPage             2
-1        LengthCounts                       32
-1        VibrationSwitch                    26
-1        WholeWordsAtEverySize              90
-1        VoiceOverStartsAtTheTop            1
-1        CrownCardWayOut                    40
-1        RackScrollTests                    468
-2        ArchivePeachDays                   500
-2        DailyReminder                      145
-2        TitleAndTopRowAtEverySize          107
-2        BackToTheTitle                     95
-2        ARecordBelowItsBoard               60
-2        ExplainerReach                     58
-2        ArchiveEntry                       40
-2        FoundListHeading                   39
+1        LayoutBudget                       601
+1        ArchiveBeaFirstOpen                302
+1        RungSheetDefinitions               144
+1        RackShape                          22
+1        OneBeatPerFind                     25
+1        KeyAtEverySize                     107
+1        TransferFromTheWebPage             1
+1        LengthCounts                       37
+1        VibrationSwitch                    24
+1        WholeWordsAtEverySize              121
+1        VoiceOverStartsAtTheTop            0
+1        CrownCardWayOut                    72
+1        RackScrollTests                    535
+1        MissedWordsQuestion                63
+1        MissedWordsOffer                   51
+2        ArchivePeachDays                   474
+2        DailyReminder                      155
+2        TitleAndTopRowAtEverySize          117
+2        BackToTheTitle                     107
+2        ARecordBelowItsBoard               65
+2        ExplainerReach                     93
+2        ArchiveEntry                       71
+2        FoundListHeading                   47
 2        ArchiveKeyLayout                   33
-2        DayRollsOverOnForeground           29
-2        TitleScreenAppears                 27
-2        FirstFindShove                     22
-2        TodayIsTheLocalDate                16
-2        SoundWithTheRingerOff              10
-2        ShareFromTheCards                  130
-2        PeachRushAtEverySize               50
-2        HiddenFromVoiceOver                16
-2        RankChangeHoldsTheBoard            460
-3        RackAtLargeText                    347
-3        MarkInTheWell                      179
-3        BackToTheDayYouWereOn              201
-3        MythicGlint                        117
-3        CostumeOnTheDay                    92
-3        ReminderEndToEnd                   90
-3        DefinitionReveal                   78
-3        ArchiveMonthPaging                 71
-3        LicencesList                       38
-3        ArchivePageOrder                   31
-3        SoundSwitch                        31
-3        ColophonDedication                 22
-3        FoundListHeaderRow                 20
-3        PrivacyLink                        20
-3        MeterGlyphPlacement                17
-3        MeterTopRung                       16
-3        WholeTextAtTheLargestSize          30
-4        DefinitionCardExits                314
-4        TapTheWell                         244
-4        WinterCostumesOnTheDay             187
-4        ArchiveGridMetrics                 86
-4        GrowingPeach                       86
-4        HowToPlayOnce                      43
-4        ArchiveSheetHeight                 42
-4        RevealButtonReach                  39
-4        ArchiveChevronScale                19
-4        CueAtEachMoment                    19
+2        DayRollsOverOnForeground           30
+2        TitleScreenAppears                 32
+2        FirstFindShove                     23
+2        TodayIsTheLocalDate                15
+2        SoundWithTheRingerOff              8
+2        ShareFromTheCards                  40
+2        PeachRushAtEverySize               91
+2        HiddenFromVoiceOver                67
+2        RankChangeHoldsTheBoard            712
+3        RackAtLargeText                    332
+3        MarkInTheWell                      275
+3        BackToTheDayYouWereOn              384
+3        MythicGlint                        126
+3        CostumeOnTheDay                    106
+3        ReminderEndToEnd                   116
+3        DefinitionReveal                   75
+3        ArchiveMonthPaging                 80
+3        LicencesList                       46
+3        ArchivePageOrder                   35
+3        SoundSwitch                        40
+3        ColophonDedication                 24
+3        FoundListHeaderRow                 22
+3        PrivacyLink                        24
+3        MeterGlyphPlacement                20
+3        MeterTopRung                       17
+3        WholeTextAtTheLargestSize          49
+3        MissedWordsEndedBoard              223
+3        MissedWordsAtEverySize             67
+4        DefinitionCardExits                311
+4        TapTheWell                         315
+4        WinterCostumesOnTheDay             189
+4        ArchiveGridMetrics                 77
+4        GrowingPeach                       87
+4        HowToPlayOnce                      42
+4        ArchiveSheetHeight                 43
+4        RevealButtonReach                  32
+4        ArchiveChevronScale                21
+4        CueAtEachMoment                    20
 4        ArchiveWayOut                      18
-4        MessageLineShove                   10
-4        AStartThatFails                    6
-4        AppearanceChoice                   45
-4        DaysFromTheWeb                     93
-4        PeachRush                          330
+4        MessageLineShove                   11
+4        AStartThatFails                    17
+4        AppearanceChoice                   73
+4        DaysFromTheWeb                     114
+4        PeachRush                          695

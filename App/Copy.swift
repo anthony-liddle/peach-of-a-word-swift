@@ -257,7 +257,10 @@ enum Vocabulary {
     /// The boards are still there and still playable, so this says the thing
     /// that is true of every empty cell regardless of what happened on the web.
     static let markNoRecord = "Still on the tree"
-    static let markIncomplete = "Started"
+    /// Every day below Ripening, ended or not (decided 10 December 2026).
+    /// It said "Started", which promised more to do on the day, and a board
+    /// that has been ended can't offer more.
+    static let markIncomplete = "Played"
     static let markCleared = "Finished"
     static let markBasket = "\(containerCapitalized) full"
     static let markNotYet = "Not yet"

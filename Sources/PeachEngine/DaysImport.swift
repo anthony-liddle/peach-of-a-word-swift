@@ -81,6 +81,8 @@ extension GameStorage {
                 differentWord += 1
                 continue
             }
+            // A day ended on the phone takes nothing more, from here either.
+            guard !dayEnded(dayIndex: day, sourceWord: entry.sourceWord) else { continue }
             days[day] = entry
         }
         return DaysImportPlan(
@@ -191,6 +193,16 @@ extension GameStorage {
         }
         outcomes.backFilled = wasBackFilled
         if runChanged { writeOutcomes(outcomes) }
+
+        // 4. The days ended on the web end here, after their words came over,
+        // so each has the find `endDay` asks for, and the outcome its words
+        // reached.
+        for day in plan.days.keys.sorted() {
+            guard let entry = plan.days[day], entry.ended,
+                  endDay(dayIndex: day, sourceWord: entry.sourceWord) else { continue }
+            changed[day] = changed[day] ?? loadDayProgress(dayIndex: day, sourceWord: entry.sourceWord)
+                .contains(entry.sourceWord)
+        }
 
         result.cameAcross = changed.count
         result.finished = changed.keys.filter {

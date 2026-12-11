@@ -12,6 +12,7 @@ struct DaysPayloadVector: Sendable, CustomTestStringConvertible {
     let text: String
     let streak: (count: Int, lastClearedDayIndex: Int)?
     let days: [(Int, String, [String])]
+    let ended: [Int]
 
     var testDescription: String { name }
 }
@@ -25,7 +26,8 @@ let daysPayloadVectors: [DaysPayloadVector] = [
             (316, "industry", ["dust", "rust", "stud"]),
             (317, "forecast", ["cast", "fore", "forecast"]),
             (318, "favorite", ["five", "rite"]),
-        ]
+        ],
+        ended: []
     ),
     DaysPayloadVector(
         name: "a streak that has ended, which still says which days it cleared",
@@ -34,7 +36,8 @@ let daysPayloadVectors: [DaysPayloadVector] = [
         days: [
             (299, "mnemonic", ["mine", "omen"]),
             (300, "validity", ["avid"]),
-        ]
+        ],
+        ended: []
     ),
     DaysPayloadVector(
         name: "never a day cleared, so no streak",
@@ -42,6 +45,17 @@ let daysPayloadVectors: [DaysPayloadVector] = [
         streak: nil,
         days: [
             (318, "favorite", ["five", "rite"]),
-        ]
+        ],
+        ended: []
+    ),
+    DaysPayloadVector(
+        name: "a day whose board was ended, beside one ended under another word",
+        text: "Peach of a Word days: eyJ2IjoxLCJkYXlzIjp7IjMxNiI6eyJzb3VyY2VXb3JkIjoiaW5kdXN0cnkiLCJmb3VuZCI6WyJkdXN0IiwicnVzdCJdfSwiMzE3Ijp7InNvdXJjZVdvcmQiOiJmb3JlY2FzdCIsImZvdW5kIjpbImNhc3QiXSwiZW5kZWQiOnRydWV9fX0",
+        streak: nil,
+        days: [
+            (316, "industry", ["dust", "rust"]),
+            (317, "forecast", ["cast"]),
+        ],
+        ended: [317]
     ),
 ]

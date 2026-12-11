@@ -60,7 +60,9 @@ struct TitleScreen: View {
 
     private var buttonTitle: String {
         guard started else { return Vocabulary.titlePlay }
-        return complete ? Vocabulary.titleBasketFull : Vocabulary.titleContinue
+        // A day ended today says where the button goes, as a full basket does:
+        // "Continue" would promise more to do.
+        return complete || model.todayEnded ? Vocabulary.titleBasketFull : Vocabulary.titleContinue
     }
 
     /// The calendar's own words for a day not started, and the rank with the
@@ -68,10 +70,11 @@ struct TitleScreen: View {
     ///
     /// **Before then, the rank alone,** from the stage the peach draws: back
     /// on the title from a past day, or while the word lists load. The count
-    /// comes with today's board. "Started" is left only for a day started
-    /// before this build remembered stages. It used to stand for every day
-    /// started, until a fresh install's walk on 24 October 2026 found the line
-    /// reading "Started" under a peach that had grown.
+    /// comes with today's board. The calendar's "Played" is left only for a
+    /// day started before this build remembered stages. Its word, "Started"
+    /// then, used to stand for every day started, until a fresh install's walk
+    /// on 24 October 2026 found the line reading "Started" under a peach that
+    /// had grown.
     private var stateLine: String {
         guard started else { return Vocabulary.markNoRecord }
         guard let standing else {

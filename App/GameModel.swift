@@ -193,6 +193,9 @@ final class GameModel {
         /// since the basket's share isn't the run's (Antoine, 24 and 25
         /// November).
         case runPeach(word: String)
+        /// The peach of a word on a board ended without it: its card with
+        /// Close, no Share, and no line saying it was found.
+        case missedPeach(word: String)
 
         var id: String {
             switch self {
@@ -200,6 +203,7 @@ final class GameModel {
             case .completion: "completion"
             case .definition(let word, _, _): "definition-\(word)"
             case .runPeach(let word): "run-peach-\(word)"
+            case .missedPeach(let word): "missed-peach-\(word)"
             }
         }
     }
@@ -431,6 +435,12 @@ final class GameModel {
     /// Read by the rollover, which must leave a past board alone, and by the
     /// screen, which says which day is being played.
     private(set) var isArchiveBoard = false
+
+    /// The board was ended and its missing basket words show. It takes no more
+    /// finds, by any way in. Read from the store as each board opens, so a
+    /// relaunch, a pruned list and a day brought from the web all keep it. See
+    /// `GameStorage.endDay`.
+    private(set) var boardEnded = false
 
     /// What the peach wears on this board, by the board's own day, never
     /// today's: a past board opened from the calendar wears its own day's, and
@@ -793,6 +803,7 @@ final class GameModel {
         // and cost a streak. See StorageEpochTests.
         storageDayIndex = storageDay
         isArchiveBoard = isArchive
+        boardEnded = storage.dayEnded(dayIndex: storageDay, sourceWord: p.sourceWord)
         boardDate = Self.date(forStorageDay: storageDay)
         // Every board that opens, by every route, so a launch later today
         // opens on it. See `load`.
@@ -1086,6 +1097,8 @@ final class GameModel {
         if let spec = UserDefaults.standard.string(forKey: "seedBoard") {
             seedBoard(spec)
         }
+        // `-endBoard 1` ends the board after any seed, for the pictures.
+        if UserDefaults.standard.bool(forKey: "endBoard") { endBoard() }
         // `-seedOutcome cleared` writes the board's day as reached only that
         // far, on the day itself, and leaves its words alone: a record below
         // its board, which a word demoted out of the basket leaves behind and
@@ -1156,6 +1169,12 @@ final class GameModel {
     ///   `<count>` roughly that many words, spread across the four bands in
     ///             proportion to their sizes, so the rarity mix looks like real
     ///             play rather than one colour repeated.
+    ///   `outside` one find outside the basket and none in it, the first of
+    ///             the off-page bands that has a word: the first find that
+    ///             offers the board's end without a basket word.
+    ///   `mixed`   every third basket word left out, shortest first, as the
+    ///             web's pictures of the missed words pick them, and the peach
+    ///             of a word found; `mixed-peach` leaves it out too.
     ///
     /// Deliberately deterministic (bands are sorted, picks are strided) so two
     /// screenshots of the same spec are comparable. Random picks would make
@@ -1204,6 +1223,14 @@ final class GameModel {
             picks += stride(puzzle.uncommonWords, keeping: 3)
             picks += stride(puzzle.rareWords, keeping: 3)
             picks += stride(puzzle.mythicWords, keeping: 3)
+        } else if spec == "mixed" || spec == "mixed-peach" {
+            let others = puzzle.commonWords.filter { $0 != puzzle.sourceWord }
+                .sorted { $0.count != $1.count ? $0.count < $1.count : $0 < $1 }
+            picks = others.enumerated().compactMap { $0.offset % 3 == 0 ? nil : $0.element }
+            if spec == "mixed" { picks.append(puzzle.sourceWord) }
+        } else if spec == "outside" {
+            picks = [puzzle.uncommonWords, puzzle.rareWords, puzzle.mythicWords]
+                .lazy.compactMap { $0.sorted().first }.prefix(1).map { $0 }
         } else if let target = Int(spec), target > 0 {
             // Weighted toward the set, because that is what real play looks
             // like: common words come first and off-page finds are the
@@ -1320,6 +1347,7 @@ final class GameModel {
     private var refusalCount = 0
 
     func addTile(_ id: Int) {
+        guard takesFinds else { return }
         guard !composing.contains(id) else {
             // Previously a silent return. A used tile now answers, because
             // "nothing happened" is indistinguishable from a dropped tap, and
@@ -1369,6 +1397,7 @@ final class GameModel {
     /// player touches reaches this, only launch hooks, and a hook that finds a
     /// word letter by letter should not play eight ticks before its find.
     func addLetter(_ letter: String) {
+        guard takesFinds else { return }
         guard let id = rackOrder.first(where: { id in
             tiles.first { $0.id == id }?.letter == letter && !composing.contains(id)
         }) else { return }
@@ -1404,7 +1433,7 @@ final class GameModel {
     /// so a redraw sounds like any other shuffle and gives nothing away. No
     /// haptic, as before.
     func shuffleRack() {
-        guard let puzzle else { return }
+        guard let puzzle, takesFinds else { return }
         var draw = rackOrder
         rackOrder = guardedRackOrder(
             letters: puzzle.letters,
@@ -1432,7 +1461,7 @@ final class GameModel {
     }
 
     private func attempt(_ word: String) -> GuessResult? {
-        guard let puzzle else { return nil }
+        guard let puzzle, takesFinds else { return nil }
         // A running run checks "already found" against its own finds only.
         if let run, run.phase == .running {
             return validateGuess(word, puzzle: puzzle, found: Set(run.found))
@@ -1718,6 +1747,66 @@ final class GameModel {
     var todayStarted: Bool {
         if puzzle != nil, !isArchiveBoard { return !found.isEmpty }
         return storage.outcome(dayIndex: Self.todayStorageIndex) != nil
+    }
+
+    /// Whether today's board was ended, so the title's button says where it
+    /// goes rather than "Continue". From the board once it's today's, and from
+    /// the store before then, under the word today has once the lists are in.
+    var todayEnded: Bool {
+        if puzzle != nil, !isArchiveBoard { return boardEnded }
+        return endedDays().contains(Self.todayStorageIndex)
+    }
+
+    // MARK: Seeing what you missed
+
+    /// Whether the board takes a find: a run always takes its own, and the
+    /// basket's board takes none once it has ended.
+    private var takesFinds: Bool { run != nil || !boardEnded }
+
+    /// Whether the board offers its end: the basket's board, not ended, after
+    /// a first find of any kind, while a basket word or the peach of a word is
+    /// still missing, and never on the start, where today's run is offered.
+    var offersEnd: Bool {
+        guard run == nil, !startUp, !boardEnded, !found.isEmpty, let standing else { return false }
+        return standing.setFound < standing.setTotal
+    }
+
+    /// The basket words not found, the peach of a word among them: every
+    /// common word, never an uncommon, rare or mythic one. Longest first.
+    var missedWords: [String] {
+        guard boardEnded, run == nil, let puzzle else { return [] }
+        let have = Set(found)
+        return puzzle.commonWords.filter { !have.contains($0) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
+    }
+
+    /// The rank the meter shows, for the question. Never the crown: the board
+    /// is offered its end only while a basket word is missing.
+    var rankName: String {
+        let index = standing?.index ?? 0
+        return Vocabulary.tierNames[min(index, Vocabulary.tierNames.count - 1)]
+    }
+
+    /// End the board on show, under its day and word. The store refuses a day
+    /// with no finds, and then nothing changes here either. The rank, the
+    /// streak and the outcome stay as they were.
+    func endBoard() {
+        guard let puzzle, let day = storageDayIndex, run == nil, !boardEnded,
+              storage.endDay(dayIndex: day, sourceWord: puzzle.sourceWord) else { return }
+        clear()
+        boardEnded = true
+        feedback = .none
+        writeDebugState()
+    }
+
+    /// A missing word's card. The peach of a word's opens its own card with
+    /// Close, no Share and no "You found": nothing was found to share, and the
+    /// found peach's path (its reveal, the crown) never runs.
+    func revealMissed(_ word: String) {
+        guard let puzzle else { return }
+        moment = word == puzzle.sourceWord
+            ? .missedPeach(word: word)
+            : .definition(word: word, category: .set)
     }
 
     /// Whether this phone has played at all: words on the board, any day's

@@ -39,6 +39,10 @@ FirstFindShove                a word learned from today's board, and the list af
 LicencesList                  the text of both Soundscape licence files
 MarkInTheWell                 24 October's board, literary, where tel is Mythic
 MeterTopRung                  the seeded basket reaching the top rung's share of par
+MissedWordsAtEverySize        a past board's basket and its missing words, whose lengths decide the reveal's height
+MissedWordsEndedBoard         past boards' baskets, their peach of a word and its card, and the words left missing
+MissedWordsOffer              past boards' baskets, full or not, and one find outside the basket
+MissedWordsQuestion           a past board's rank name, which the question's body says
 MythicGlint                   Mythic words on 17 July's and 24 October's boards
 OneBeatPerFind                today's source word inside its basket, for the completion beat
 RackAtLargeText               the meter and the first group's header and chip at large sizes

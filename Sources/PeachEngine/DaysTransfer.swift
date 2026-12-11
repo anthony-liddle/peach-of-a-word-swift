@@ -29,10 +29,14 @@ public struct DaysTransfer: Equatable, Sendable {
         public let sourceWord: String
         /// Each word once, in the order the web found them.
         public let found: [String]
+        /// The day's board was ended on the web, so it ends here too, once its
+        /// words have come across. See `GameStorage.applyImport`.
+        public let ended: Bool
 
-        public init(sourceWord: String, found: [String]) {
+        public init(sourceWord: String, found: [String], ended: Bool = false) {
             self.sourceWord = sourceWord
             self.found = found
+            self.ended = ended
         }
     }
 
@@ -97,7 +101,11 @@ public struct DaysTransfer: Equatable, Sendable {
                 }
                 if seen.insert(word).inserted { words.append(word) }
             }
-            if !words.isEmpty { days[day] = Day(sourceWord: crown, found: words) }
+            // Ended on the web: a real `true` only, not 1 or "yes". The web
+            // ends a day only after a find, so a day with none still doesn't come.
+            let ended = (entry["ended"] as? NSNumber)
+                .map { CFGetTypeID($0) == CFBooleanGetTypeID() && $0.boolValue } ?? false
+            if !words.isEmpty { days[day] = Day(sourceWord: crown, found: words, ended: ended) }
         }
 
         var streak: Streak?

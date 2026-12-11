@@ -381,15 +381,18 @@ jobs:
   # `fail-fast: false`, so one shard failing does not cancel the others and
   # their results still say what passed.
   #
-  # **An hour, then the shard fails.** On 15 November 2026 xcodebuild hung on
-  # `main` while closing the app to relaunch it, and printed nothing more.
+  # **75 minutes, then the shard fails.** On 15 November 2026 xcodebuild hung
+  # on `main` while closing the app to relaunch it, and printed nothing more.
   # With no limit, GitHub's default would have held that runner for six
-  # hours. The longest passing shard in the 30 green runs before it took 47.8
-  # minutes. The result bundle is still kept, since that step runs always.
+  # hours. The limit was an hour, from the longest passing shard in the 30
+  # green runs before that hang, 47.8 minutes. It became 75 on 11 December: in
+  # #170's run every class took 1.15 to 2.49 times its usual time and shard 4
+  # took 59.2 minutes, and `main`'s shard 2 took 56.6 on its merge. The result
+  # bundle is still kept, since that step runs always.
   ui-shard:
     needs: [plan, ui-build]
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     name: ui-shard-${{ matrix.shard }}
     strategy:
       fail-fast: false

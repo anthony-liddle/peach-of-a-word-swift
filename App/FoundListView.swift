@@ -242,6 +242,16 @@ struct FoundListView: View {
     var glint: GameModel.Glint? = nil
     var onSelect: (FoundWord) -> Void = { _ in }
 
+    /// Seeing what you missed: the basket words not found, once the board has
+    /// ended; empty before.
+    var missed: [String] = []
+    /// The button under the key, while it's offered; nil when it isn't.
+    var onEnd: (() -> Void)? = nil
+    /// A missing word's card.
+    var onMissed: (String) -> Void = { _ in }
+    /// The board ended on this screen, so the reveal takes the focus.
+    var endedHere = false
+
     /// Word counts by length, from Settings. See `LengthCountsSetting`.
     @AppStorage(LengthCountsSetting.key) private var lengthCounts = true
 
@@ -256,7 +266,15 @@ struct FoundListView: View {
          definitions: [String: String] = [:],
          provenance: GlossProvenance,
          glint: GameModel.Glint? = nil,
+         missed: [String] = [],
+         onEnd: (() -> Void)? = nil,
+         onMissed: @escaping (String) -> Void = { _ in },
+         endedHere: Bool = false,
          onSelect: @escaping (FoundWord) -> Void = { _ in }) {
+        self.missed = missed
+        self.onEnd = onEnd
+        self.onMissed = onMissed
+        self.endedHere = endedHere
         self.puzzle = puzzle
         self.found = found
         self.standing = standing
@@ -389,7 +407,14 @@ struct FoundListView: View {
                     }
                 }
             }
+            // The reveal above the key, and the button under it.
+            if !missed.isEmpty {
+                MissedSection(puzzle: puzzle, missed: missed, focusNow: endedHere, onSelect: onMissed)
+            }
             legend
+            if let onEnd {
+                MissedEndButton(action: onEnd)
+            }
             Colophon()
         }
         #if DEBUG
@@ -486,6 +511,12 @@ struct FoundListView: View {
             entry(.rare, "Rare")
             entry(.mythic, "Mythic")
             entry(.source, Vocabulary.keySourceWord)
+            if !missed.isEmpty {
+                HStack(spacing: 4) {
+                    MissedMark(isPeach: false)
+                    Text(Vocabulary.notFound)
+                }
+            }
         }
         #if DEBUG
         .modifier(KeyFitProbe(room: $keyRoom))
@@ -494,6 +525,19 @@ struct FoundListView: View {
         .foregroundStyle(Cute.inkFaint)
         .padding(.top, 10)
         .accessibilityHidden(true)
+        #if DEBUG
+        // `-exposeKeyFrame 1` stands an element over the key, which VoiceOver
+        // skips, so the missed words' tests can measure where the button and
+        // the reveal sit against it.
+        .overlay {
+            if UserDefaults.standard.bool(forKey: "exposeKeyFrame") {
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityLabel("key")
+                    .accessibilityIdentifier("DebugKeyFrame")
+            }
+        }
+        #endif
     }
 
     private func entry(_ category: WordCategory, _ label: String) -> some View {
