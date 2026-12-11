@@ -10,10 +10,23 @@ import XCTest
 /// and the tests count words and compare numbers and rank names rather than
 /// reading a word, so a failure prints no board's letters or words.
 enum MissedBoard {
-    static let pastBoard = ["-dayOffset", "-14"]
-    /// The day after `pastBoard`, so a test that opens the past board as
-    /// yesterday moves with it.
-    static let dayAfterPastBoard = ["-dayOffset", String(Int(pastBoard[1])! + 1)]
+    /// The board every test here plays: 18 November 2026's, a past day with no
+    /// costume, the one the pictures were taken on. Pinned to its date, as
+    /// `MarkInTheWell` pins its day, so every run checks the same board. An
+    /// offset from today moved a day each day, and on 11 December CI's board
+    /// read "Finished, you found the peach of a word" where a test looked for
+    /// Played.
+    static var pastBoard: [String] { ["-dayOffset", daysTo(month: 11, day: 18)] }
+    /// 19 November 2026, the day after, which opens the past board as yesterday.
+    static var dayAfterPastBoard: [String] { ["-dayOffset", daysTo(month: 11, day: 19)] }
+
+    /// Days from the test clock's today to a day in 2026, as `-dayOffset` takes them.
+    private static func daysTo(month: Int, day: Int) -> String {
+        let cal = Calendar.current
+        let target = cal.date(from: DateComponents(year: 2026, month: month, day: day))!
+        return String(cal.dateComponents([.day], from: cal.startOfDay(for: TestClock.now),
+                                          to: target).day!)
+    }
 
     static func launch(_ extra: [String], reset: Bool = true, title: Bool = false,
                        dayOffset: [String] = pastBoard) -> XCUIApplication {

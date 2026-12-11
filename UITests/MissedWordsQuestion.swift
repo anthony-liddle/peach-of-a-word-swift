@@ -40,14 +40,10 @@ final class MissedWordsQuestion: XCTestCase {
     }
 
     /// The day seeded, then opened a day later as yesterday, from the title's
-    /// week: a new day opens on the title.
-    ///
-    /// **One find outside the basket,** so the week says Played on any board:
-    /// one word stays below Ripening and is never the day's own. Six seeded
-    /// words read "Finished, you found the peach of a word" on 27 November's
-    /// board, and this failed in CI on the day the past board was that one.
+    /// week: a new day opens on the title. Six words on the pinned board, 18
+    /// November's, are below Ripening, so the week says Played.
     func testOnAPastDayItSaysThisDaysGame() {
-        let seeded = MissedBoard.launch(["-seedBoard", "outside"])
+        let seeded = MissedBoard.launch(["-seedBoard", "6"])
         MissedBoard.waitForTheBoard(seeded)
         seeded.terminate()
         let app = MissedBoard.launch([], reset: false, title: true,
