@@ -1156,6 +1156,9 @@ final class GameModel {
     ///   `<count>` roughly that many words, spread across the four bands in
     ///             proportion to their sizes, so the rarity mix looks like real
     ///             play rather than one colour repeated.
+    ///   `outside` one find outside the basket and none in it, the first of
+    ///             the off-page bands that has a word: the first find that
+    ///             offers the board's end without a basket word.
     ///
     /// Deliberately deterministic (bands are sorted, picks are strided) so two
     /// screenshots of the same spec are comparable. Random picks would make
@@ -1204,6 +1207,9 @@ final class GameModel {
             picks += stride(puzzle.uncommonWords, keeping: 3)
             picks += stride(puzzle.rareWords, keeping: 3)
             picks += stride(puzzle.mythicWords, keeping: 3)
+        } else if spec == "outside" {
+            picks = [puzzle.uncommonWords, puzzle.rareWords, puzzle.mythicWords]
+                .lazy.compactMap { $0.sorted().first }.prefix(1).map { $0 }
         } else if let target = Int(spec), target > 0 {
             // Weighted toward the set, because that is what real play looks
             // like: common words come first and off-page finds are the

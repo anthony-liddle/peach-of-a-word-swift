@@ -1,0 +1,105 @@
+import XCTest
+
+/// What the four `MissedWords…` classes share: seeing what you missed
+/// (decided 10 December 2026). After a first find, a button under the key ends
+/// the board and shows the basket words not yet found. It asks first. The
+/// board takes no more finds after it, nothing it shows counts, and it stays
+/// ended.
+///
+/// **On a past board, and nothing read out.** Every launch is two weeks back,
+/// and the tests count words and compare numbers and rank names rather than
+/// reading a word, so a failure prints no board's letters or words.
+enum MissedBoard {
+    static let pastBoard = ["-dayOffset", "-14"]
+
+    static func launch(_ extra: [String], reset: Bool = true, title: Bool = false,
+                       dayOffset: [String] = pastBoard) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = (reset ? ["-resetProgress", "1"] : []) + ["-howToPlaySeen", "1"]
+            + (title ? ["-showTitle", "1", "-titleLastShownDay", "never"] : [])
+            + dayOffset + extra
+        app.launch()
+        return app
+    }
+
+    static func endButton(_ app: XCUIApplication) -> XCUIElement { app.buttons["MissedWordsEnd"] }
+
+    static func heading(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["MissedWordsHeading"]
+    }
+
+    /// Tiles carrying a letter, counted, never read.
+    static func lettered(_ app: XCUIApplication) -> Int {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Letter '")).count
+    }
+
+    /// Missing words, counted by the end of their spoken name.
+    static func missed(_ app: XCUIApplication) -> Int {
+        app.buttons.matching(NSPredicate(format: "label ENDSWITH ', not found'")).count
+    }
+
+    static func count(_ app: XCUIApplication) -> String {
+        let count = app.staticTexts["FoundSummaryCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10), "the basket has no count")
+        return count.label
+    }
+
+    static let rankNames = ["First Sprout", "Little Bud", "Blossom", "Ripening",
+                            "Sweet", "Perfectly Peachy", "Peachy Keen Supreme"]
+
+    /// The meter as it's drawn: the points, the rank's name and the
+    /// percentage, found as `RankChangeHoldsTheBoard` finds them. Numbers and
+    /// rank names only.
+    static func meter(_ app: XCUIApplication) -> [String] {
+        let points = app.staticTexts["MeterPoints"]
+        XCTAssertTrue(points.waitForExistence(timeout: 10), "the meter has no points")
+        // Equalities, OR'ed: an `IN` over an array never matched there.
+        let rank = app.staticTexts.matching(NSCompoundPredicate(
+            orPredicateWithSubpredicates: rankNames.map { NSPredicate(format: "label == %@", $0) })).firstMatch
+        let percent = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+%$")).firstMatch
+        XCTAssertTrue(rank.exists, "the meter has no rank")
+        XCTAssertTrue(percent.exists, "the meter has no percentage")
+        return [points.label, rank.label, percent.label]
+    }
+
+    static func waitForTheBoard(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["Pick word"].waitForExistence(timeout: 60), "the board never opened")
+    }
+
+    /// Up until the element can be tapped, a few swipes at most. Only on an
+    /// element that exists, so a miss fails here in its own words.
+    static func scroll(to element: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "nothing to scroll to")
+        var swipes = 0
+        while !element.isHittable && swipes < 15 {
+            app.swipeUp()
+            swipes += 1
+        }
+    }
+
+    /// The question, opened from the button.
+    static func ask(_ app: XCUIApplication) -> XCUIElement {
+        scroll(to: endButton(app), in: app)
+        endButton(app).tap()
+        let ask = app.alerts.firstMatch
+        XCTAssertTrue(ask.waitForExistence(timeout: 5), "the button didn't ask first")
+        return ask
+    }
+
+    /// The button, then the question's own button to go ahead.
+    static func endTheBoard(_ app: XCUIApplication) {
+        let ask = ask(app)
+        let go = ask.buttons["Shake the tree"]
+        XCTAssertTrue(go.exists, "the question has no way to go ahead")
+        go.tap()
+        XCTAssertFalse(ask.waitForExistence(timeout: 2), "the question stayed up")
+    }
+
+    /// Whether the ended board's letters scroll with the page: inside one of
+    /// its scroll views, as `LayoutBudget.rackIsFixed` asks of the rack.
+    static func lettersScroll(_ app: XCUIApplication) -> Bool {
+        let letters = app.descendants(matching: .any)["EndedLetters"]
+        XCTAssertTrue(letters.waitForExistence(timeout: 10), "an ended board has no letters")
+        return app.scrollViews.allElementsBoundByIndex.contains { $0.frame.contains(letters.frame) }
+    }
+}

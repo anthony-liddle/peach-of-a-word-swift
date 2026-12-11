@@ -494,6 +494,19 @@ struct FoundListView: View {
         .foregroundStyle(Cute.inkFaint)
         .padding(.top, 10)
         .accessibilityHidden(true)
+        #if DEBUG
+        // `-exposeKeyFrame 1` stands an element over the key, which VoiceOver
+        // skips, so the missed words' tests can measure where the button and
+        // the reveal sit against it.
+        .overlay {
+            if UserDefaults.standard.bool(forKey: "exposeKeyFrame") {
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityLabel("key")
+                    .accessibilityIdentifier("DebugKeyFrame")
+            }
+        }
+        #endif
     }
 
     private func entry(_ category: WordCategory, _ label: String) -> some View {

@@ -139,6 +139,10 @@
 3        MeterGlyphPlacement                17
 3        MeterTopRung                       16
 3        WholeTextAtTheLargestSize          30
+3        MissedWordsAtEverySize             60
+3        MissedWordsEndedBoard              60
+3        MissedWordsOffer                   60
+3        MissedWordsQuestion                60
 4        DefinitionCardExits                314
 4        TapTheWell                         244
 4        WinterCostumesOnTheDay             187
