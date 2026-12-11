@@ -1,1 +1,1 @@
-Nothing in the game has changed since the last build. Underneath, the app can now remember that a day's board was closed, which nothing uses yet.
+Once you've found a word, a small Shake the tree button under the key can end the board and show every basket word you didn't find, after asking first. The calendar now calls every day below Ripening Played.

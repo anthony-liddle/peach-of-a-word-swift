@@ -77,6 +77,9 @@ struct SourceRevealCard: View {
     /// The way out's words: the basket's, or "Close" from a run's result,
     /// which it closes onto.
     var closeLabel: String = Vocabulary.revealClose
+    /// False for the peach of a word shown on a board ended without it: the
+    /// card leaves out "You found the Peach of a Word!".
+    var found = true
     let onDismiss: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -94,7 +97,7 @@ struct SourceRevealCard: View {
             VStack(spacing: 0) {
                 ScrollView {
                     RevealContent(word: word, entry: entry, provenance: provenance,
-                                  landed: landed || reduceMotion)
+                                  landed: landed || reduceMotion, found: found)
                 }
                 .scrollBounceBehavior(.basedOnSize)
 
@@ -120,6 +123,7 @@ private struct RevealContent: View {
     let provenance: GlossProvenance
     /// The peach's landing state. It scales, which does not affect layout.
     var landed: Bool
+    var found = true
     @Environment(\.peachCostume) private var costume
 
     var body: some View {
@@ -133,11 +137,13 @@ private struct RevealContent: View {
                 VStack(spacing: 8) {
                     // The line Bea reacted to, added in web PR #76 after her
                     // idea. It is the reason this beat exists.
-                    Text(Vocabulary.sourceFound)
-                        .font(CuteFont.display(22, relativeTo: .title2))
-                        .foregroundStyle(Cute.accent)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if found {
+                        Text(Vocabulary.sourceFound)
+                            .font(CuteFont.display(22, relativeTo: .title2))
+                            .foregroundStyle(Cute.accent)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     Text(word)
                         // So `ShareFromTheCards` can read the board's own word
