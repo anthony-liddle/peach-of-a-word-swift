@@ -37,9 +37,10 @@
 #   `RotorHeadings`: none yet. 77, 19 and 35 seconds on a desk's iPhone 16,
 #   scaled by the same 1.47, and placed by `balance`'s cost with every other
 #   class left where it was: `LargeContentOnCappedControls` on shard 3, the
-#   other two on 4.
+#   other two on 4. Then 9 and 20 seconds more on the same desk, scaled the
+#   same way, for the run's clock and the crown card's headline.
 #
-# **On these, the shards' tests come to 36.7, 36.3, 36.2 and 35.7 minutes,**
+# **On these, the shards' tests come to 36.7, 36.3, 36.5 and 36.2 minutes,**
 # and each job spends about 11 more booting and warming up. A slow day runs
 # longer: #170's shard 4 took 59.2 minutes, and `main`'s shard 2 took 56.6 on
 # its merge, so the shard jobs may run 75 (`test.yml`). Five shards would mean
@@ -108,7 +109,7 @@
 3        WholeTextAtTheLargestSize          49
 3        MissedWordsEndedBoard              223
 3        MissedWordsAtEverySize             67
-3        LargeContentOnCappedControls       113
+3        LargeContentOnCappedControls       126
 4        DefinitionCardExits                311
 4        TapTheWell                         315
 4        WinterCostumesOnTheDay             189
@@ -126,4 +127,4 @@
 4        DaysFromTheWeb                     114
 4        PeachRush                          695
 4        LargeContentOnTheDays              28
-4        RotorHeadings                      51
+4        RotorHeadings                      80
