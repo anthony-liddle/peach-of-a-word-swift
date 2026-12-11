@@ -331,6 +331,15 @@ struct ContentView: View {
                     SpokenProbe()
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
+                // `-exposeAccessibilityWalk 1` lists the headings VoiceOver's
+                // rotor gets and what the Large Content Viewer shows, in a
+                // window of its own. See `AccessibilityWalkProbe`.
+                if UserDefaults.standard.bool(forKey: "exposeAccessibilityWalk") {
+                    Color.clear
+                        .frame(width: 0, height: 0)
+                        .accessibilityHidden(true)
+                        .onAppear { AccessibilityWalkProbe.shared.start() }
+                }
                 // `-exposeReminder 1` prints the switch, whether iOS said no,
                 // and every date last handed to iOS, so `DailyReminder` can
                 // hold the schedule to the days played and to the time.
