@@ -6,11 +6,11 @@ import Testing
 /// board can be ended, and the basket words not yet found are shown. It takes
 /// no more finds after that, and nothing it shows counts as found.
 ///
-/// What the engine holds of it here: the mark that a day was ended, refused
-/// to a day with no finds, which outlives the day's words as the outcome does
-/// and leaves the outcome as it was; and the day at random, which leaves
-/// ended days out. A day's words refused once it has ended, and the days
-/// brought from the web, come with the screen.
+/// What the engine holds of it: the mark that a day was ended, refused to a
+/// day with no finds, which outlives the day's words as the outcome does and
+/// leaves the outcome as it was; a day's words refused once it has ended; the
+/// day at random, which leaves ended days out; and the days brought from the
+/// web, which keep a day ended on either side.
 ///
 /// The board is `Fixture.puzzle`, SERENADE, whose basket is "sea", "near",
 /// "dean" and "serenade": `DaysImportTests` pins what each set reaches.
@@ -71,6 +71,31 @@ struct MissedWordsTests {
         #expect(!storage.endDay(dayIndex: 300, sourceWord: Self.crown))
         #expect(!storage.dayEnded(dayIndex: 300, sourceWord: Self.crown))
         #expect(storage.endedDays { _ in nil }.isEmpty)
+    }
+
+    @Test("an ended day takes no more words, today's or a past day's")
+    func takesNoWords() {
+        played(Self.today, ["sea"])
+        played(300, ["sea"])
+        #expect(storage.endDay(dayIndex: Self.today, sourceWord: Self.crown))
+        #expect(storage.endDay(dayIndex: 300, sourceWord: Self.crown))
+        storage.saveDayProgress(dayIndex: Self.today, sourceWord: Self.crown,
+                                found: ["sea", "near"], fromArchive: false)
+        storage.saveDayProgress(dayIndex: 300, sourceWord: Self.crown,
+                                found: ["sea", "near"], fromArchive: true)
+        #expect(storage.loadDayProgress(dayIndex: Self.today, sourceWord: Self.crown) == ["sea"])
+        #expect(storage.loadDayProgress(dayIndex: 300, sourceWord: Self.crown) == ["sea"])
+    }
+
+    /// The calendar can move a day's word, and the day under its new word is a
+    /// new board, so it takes words.
+    @Test("a day ended under one word still takes words under another")
+    func takesWordsUnderAnotherWord() {
+        played(300, ["sea"])
+        #expect(storage.endDay(dayIndex: 300, sourceWord: Self.crown))
+        storage.saveDayProgress(dayIndex: 300, sourceWord: "nebulous", found: ["blue"],
+                                fromArchive: true)
+        #expect(storage.loadDayProgress(dayIndex: 300, sourceWord: "nebulous") == ["blue"])
     }
 
     @Test("ending keeps the outcome as it was, and the streak with it")
@@ -203,5 +228,81 @@ struct MissedWordsTests {
         var outcomes: [Int: DayOutcome] = [:]
         for day in 190..<200 { outcomes[day] = finished(day) }
         #expect(draws(outcomes, ended: Set(190..<200)).allSatisfy { $0 == nil })
+    }
+
+    // MARK: Days from the web
+
+    static func payload(_ json: String) -> String {
+        "Peach of a Word days: " + Data(json.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
+    /// The web ends a day only after a find, so a day with none never comes,
+    /// ended or not, as before.
+    @Test("the paste reads a day's ended mark, a real true only")
+    func theParseReadsEnded() throws {
+        let transfer = try #require(DaysTransfer(text: Self.payload("""
+        {"v":1,"days":{"300":{"sourceWord":"serenade","found":["sea"],"ended":true},\
+        "301":{"sourceWord":"serenade","found":[],"ended":true},\
+        "302":{"sourceWord":"serenade","found":["near"]},\
+        "303":{"sourceWord":"serenade","found":["dean"],"ended":"yes"},\
+        "304":{"sourceWord":"serenade","found":["sea"],"ended":1}}}
+        """)))
+        #expect(transfer.days[300]?.ended == true)
+        #expect(transfer.days[301] == nil)
+        #expect(transfer.days[302]?.ended == false)
+        #expect(transfer.days[303]?.ended == false)
+        #expect(transfer.days[304]?.ended == false)
+    }
+
+    @discardableResult
+    func bring(_ days: [Int: DaysTransfer.Day]) -> DaysImportResult {
+        let transfer = DaysTransfer(streak: nil, days: days, unreadableWords: 0)
+        let plan = storage.planImport(transfer, todayIndex: Self.today,
+                                      firstPlayableDayIndex: Self.first) { _ in Self.crown }
+        let puzzles = Dictionary(uniqueKeysWithValues: plan.days.keys.map { ($0, Fixture.puzzle) })
+        return storage.applyImport(plan, todayIndex: Self.today,
+                                   firstPlayableDayIndex: Self.first, puzzles: puzzles)
+    }
+
+    @Test("a day ended on the phone takes nothing from the web, and isn't counted")
+    func endedHereTakesNothing() {
+        played(300, ["sea"])
+        #expect(storage.endDay(dayIndex: 300, sourceWord: Self.crown))
+        let outcome = storage.outcome(dayIndex: 300)
+        let result = bring([300: DaysTransfer.Day(sourceWord: Self.crown,
+                                                  found: ["near", "dean", "serenade"])])
+        #expect(storage.loadDayProgress(dayIndex: 300, sourceWord: Self.crown) == ["sea"])
+        #expect(storage.outcome(dayIndex: 300) == outcome)
+        #expect(result.cameAcross == 0)
+    }
+
+    @Test("a day ended on the web comes across ended, after its words")
+    func endedThereComesAcrossEnded() {
+        played(300, ["sea"])
+        bring([
+            300: DaysTransfer.Day(sourceWord: Self.crown, found: ["near"], ended: true),
+            301: DaysTransfer.Day(sourceWord: Self.crown, found: ["dean"], ended: true),
+            302: DaysTransfer.Day(sourceWord: Self.crown, found: ["sea"]),
+        ])
+        #expect(storage.loadDayProgress(dayIndex: 300, sourceWord: Self.crown) == ["sea", "near"])
+        #expect(storage.dayEnded(dayIndex: 300, sourceWord: Self.crown))
+        #expect(storage.loadDayProgress(dayIndex: 301, sourceWord: Self.crown) == ["dean"])
+        #expect(storage.dayEnded(dayIndex: 301, sourceWord: Self.crown))
+        #expect(storage.outcome(dayIndex: 301)?.reached == DayOutcome.played)
+        #expect(!storage.dayEnded(dayIndex: 302, sourceWord: Self.crown))
+    }
+
+    /// Its words all on the phone already, so nothing changes but the mark.
+    @Test("a day ended on the web whose words the phone has comes across ended")
+    func endedThereWithNothingNew() {
+        played(300, ["sea", "near"])
+        let outcome = storage.outcome(dayIndex: 300)
+        bring([300: DaysTransfer.Day(sourceWord: Self.crown, found: ["sea"], ended: true)])
+        #expect(storage.dayEnded(dayIndex: 300, sourceWord: Self.crown))
+        #expect(storage.loadDayProgress(dayIndex: 300, sourceWord: Self.crown) == ["sea", "near"])
+        #expect(storage.outcome(dayIndex: 300) == outcome)
     }
 }

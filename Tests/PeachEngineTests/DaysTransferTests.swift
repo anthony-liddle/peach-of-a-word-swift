@@ -31,7 +31,8 @@ struct DaysTransferTests {
         #expect(t.streak?.lastClearedDayIndex == vector.streak?.lastClearedDayIndex)
         #expect(t.days.count == vector.days.count)
         for (day, crown, found) in vector.days {
-            #expect(t.days[day] == DaysTransfer.Day(sourceWord: crown, found: found))
+            #expect(t.days[day] == DaysTransfer.Day(sourceWord: crown, found: found,
+                                                    ended: vector.ended.contains(day)))
         }
         #expect(t.unreadableWords == 0)
     }

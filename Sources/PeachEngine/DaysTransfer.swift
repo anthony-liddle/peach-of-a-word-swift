@@ -29,10 +29,13 @@ public struct DaysTransfer: Equatable, Sendable {
         public let sourceWord: String
         /// Each word once, in the order the web found them.
         public let found: [String]
+        /// Stub, written with its tests first: never read from the paste yet.
+        public let ended: Bool
 
-        public init(sourceWord: String, found: [String]) {
+        public init(sourceWord: String, found: [String], ended: Bool = false) {
             self.sourceWord = sourceWord
             self.found = found
+            self.ended = ended
         }
     }
 
