@@ -331,6 +331,15 @@ struct ContentView: View {
                     SpokenProbe()
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
+                // `-exposeAccessibilityWalk 1` lists the headings VoiceOver's
+                // rotor gets and what the Large Content Viewer shows, in a
+                // window of its own. See `AccessibilityWalkProbe`.
+                if UserDefaults.standard.bool(forKey: "exposeAccessibilityWalk") {
+                    Color.clear
+                        .frame(width: 0, height: 0)
+                        .accessibilityHidden(true)
+                        .onAppear { AccessibilityWalkProbe.shared.start() }
+                }
                 // `-exposeReminder 1` prints the switch, whether iOS said no,
                 // and every date last handed to iOS, so `DailyReminder` can
                 // hold the schedule to the days played and to the time.
@@ -2421,6 +2430,16 @@ private struct PillButton: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .accessibilityLabel(label ?? title)
+        // Its words stop growing at AX1 (`Controls`), so at the larger sizes
+        // a long press shows them large (vault, `reports/2026-11-25
+        // Accessibility Labels.md`, fix 14). `LargeContentOnCappedControls`.
+        .accessibilityShowsLargeContentViewer {
+            if kind == .delete {
+                Label(label ?? title, systemImage: "delete.left")
+            } else {
+                Text(title)
+            }
+        }
     }
 }
 

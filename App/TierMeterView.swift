@@ -147,6 +147,11 @@ struct TierMeterView: View {
             // The peach's colour as text is `crownDeep`: `crown` is a
             // fill, 1.89:1 on the page (`LightContrastTests`).
             .foregroundStyle(completed ? Cute.crownDeep : Cute.ink)
+            // A heading for the rotor, so a swipe by headings lands on where
+            // the board stands (vault, `reports/2026-11-25 Accessibility
+            // Labels.md`, fix 15). On the name only, before the overlay, so
+            // the way back beside it stays a button. `RotorHeadings`.
+            .accessibilityAddTraits(.isHeader)
             .probingWordBreaks("rank", words: label.split(separator: " ").map(String.init)) {
                 Text($0).font(CuteFont.display(18, relativeTo: .headline))
             }

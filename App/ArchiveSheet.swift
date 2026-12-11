@@ -289,6 +289,8 @@ struct ArchiveSheet: View {
         Text(Vocabulary.archiveTitle)
             .font(CuteFont.display(22, relativeTo: .title3))
             .foregroundStyle(Cute.ink)
+            // A heading, above the month's (fix 15).
+            .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Self.gutter)
             // The grabber sits above this. Without the top padding the title is
@@ -1129,6 +1131,11 @@ private struct ArchiveCell: View {
         .accessibilityIdentifier(day.isToday ? "ArchiveTodayCell" : "ArchiveDayCell")
         .spokenName(label, shown: "\(number)")
         .accessibilityAddTraits(isPlayable ? [.isButton] : [])
+        // The day's number is fixed to the cell and doesn't grow with the
+        // text, so at the accessibility sizes a long press shows the date
+        // large, as VoiceOver says it (vault, `reports/2026-11-25
+        // Accessibility Labels.md`, fix 11). `LargeContentOnTheDays`.
+        .accessibilityShowsLargeContentViewer { Text(dateText) }
     }
 
     /// The day of the month, as the cell prints it.

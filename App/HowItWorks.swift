@@ -29,6 +29,8 @@ struct HowItWorks: View {
                         Text(Vocabulary.explainerTitle)
                             .font(CuteFont.display(24, relativeTo: .title2))
                             .foregroundStyle(Cute.ink)
+                            // The page's title, as its heading (fix 15).
+                            .accessibilityAddTraits(.isHeader)
                             .padding(.bottom, 2)
 
                         ForEach(Array(Vocabulary.explainerParagraphs.enumerated()),

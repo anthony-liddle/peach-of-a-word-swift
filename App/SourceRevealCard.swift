@@ -149,6 +149,8 @@ private struct RevealContent: View {
                         // So `ShareFromTheCards` can read the board's own word
                         // off the card and hold the share to never naming it.
                         .accessibilityIdentifier("RevealWord")
+                        // The card's word, as its heading (fix 15).
+                        .accessibilityAddTraits(.isHeader)
                         .font(CuteFont.display(38, relativeTo: .largeTitle))
                         .foregroundStyle(Cute.ink)
                         .lineLimit(1)
@@ -283,9 +285,15 @@ struct CardWayOut: View {
                     .background(Capsule().fill(Cute.button))
             }
             .buttonStyle(PillPressStyle())
+            // Past AX1 the bar stops growing (below), so a long press shows
+            // the way out large, and Share under it (fix 14).
+            .accessibilityShowsLargeContentViewer { Text(label) }
 
             if let share {
                 share.accessibilityIdentifier("CardShare")
+                    .accessibilityShowsLargeContentViewer {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
             }
         }
         // **The bar's type grows to AX1 and stops**, which is the rule the

@@ -190,6 +190,8 @@ struct DefinitionCard: View {
                         Text(word.lowercased())
                             .font(CuteFont.display(26, relativeTo: .title2))
                             .foregroundStyle(Cute.ink)
+                            // The card's word, as its heading (fix 15).
+                            .accessibilityAddTraits(.isHeader)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
 

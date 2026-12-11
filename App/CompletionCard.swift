@@ -56,6 +56,10 @@ struct CompletionCard: View {
                                 .fixedSize(horizontal: false, vertical: true)
                                 // The card's own, since the meter names the crown too.
                                 .accessibilityIdentifier("CompletionHeadline")
+                                // A heading for the rotor, as the other cards'
+                                // words are (Antoine, 11 December 2026).
+                                // `RotorHeadings`.
+                                .accessibilityAddTraits(.isHeader)
 
                             // The cute skin, from themeCopy.ts:197. This shipped
                             // for a while carrying the letterpress line ("the rack
