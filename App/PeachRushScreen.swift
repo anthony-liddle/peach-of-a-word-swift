@@ -220,6 +220,11 @@ struct PeachRushHeader: View {
                     .accessibilityLabel(Vocabulary.runClockSpoken(runSpokenTime(run.remaining)))
                     .accessibilityAddTraits(.updatesFrequently)
                     .accessibilityIdentifier("RunClock")
+                    // The header stops growing at AX1, so a long press shows
+                    // the time left large, as End is shown (Antoine, 11
+                    // December 2026: a run depends on its clock).
+                    // `LargeContentOnCappedControls`.
+                    .accessibilityShowsLargeContentViewer { Text(runClockText(run.remaining)) }
                     // Before Start, the way back is the board's own chevron in
                     // the margin, "Back to the title screen" to VoiceOver: a
                     // bare "Back" is system language the game keeps out of
@@ -239,6 +244,10 @@ struct PeachRushHeader: View {
                 .monospacedDigit()
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("RunTally")
+                // Capped with the clock, so shown large with it, on one line.
+                .accessibilityShowsLargeContentViewer {
+                    Text("\(counted(run.points, "point")), \(counted(run.found.count, "word"))")
+                }
                 // Held in its place before Start, unseen, so the tally doesn't
                 // move when End arrives.
                 endButton
