@@ -2051,6 +2051,11 @@ private struct TileButton: View {
             shape.fill(Cute.tileFace)
             shape.stroke(Cute.tileEdge, lineWidth: 1)
         }
+        // A placed tile's face and edge dim to 0.32, the web's value: dimmed
+        // but still there, the difference between reading as used and reading
+        // as gone. The letter on it doesn't dim with it. It changes colour, to
+        // `Cute.placedLetter`, at 3:1 or more on this face.
+        .opacity(placed ? 0.32 : 1)
         // Taller than wide. This is most of why they read as tiles rather
         // than as buttons.
         .aspectRatio(3.0 / 4.0, contentMode: .fit)
@@ -2070,7 +2075,7 @@ private struct TileButton: View {
                 Text(letter)
                     .font(.custom("Fredoka-SemiBold",
                                   fixedSize: tile.size.height * Self.glyphFraction))
-                    .foregroundStyle(placed ? Cute.inkFaint : Cute.ink)
+                    .foregroundStyle(placed ? Cute.placedLetter : Cute.ink)
                     .lineLimit(1)
                     .frame(width: tile.size.width, height: tile.size.height)
             }
@@ -2151,10 +2156,8 @@ private struct TileButton: View {
             shake = 0
             withAnimation(.easeOut(duration: 0.22)) { shake = 1 }
         }
-        // A placed tile keeps its face and loses its slab, so it sits down into
-        // the rack. 0.32 is the web's value: dimmed but still legible, which is
-        // the difference between reading as unavailable and reading as absent.
-        .opacity(placed ? 0.32 : 1)
+        // A placed tile loses its slab, so it sits down into the rack, and its
+        // face dims (`face`). It used to dim whole, letter and all, to 1.6:1.
         .motion(Feel.bounce, value: placed)
         .spokenName("Letter \(letter)\(placed ? ", already in the word" : "")", shown: String(letter))
     }

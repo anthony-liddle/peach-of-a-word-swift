@@ -38,6 +38,7 @@ DefinitionReveal              Uncommon, Rare and source chips on today's board, 
 FirstFindShove                a word learned from today's board, and the list after it
 LicencesList                  the text of both Soundscape licence files
 MarkInTheWell                 24 October's board, literary, where tel is Mythic
+MeterDivider                  24 October's board's seeded baskets, whose finds decide where the pink ends and whether both colours show
 MeterTopRung                  the seeded basket reaching the top rung's share of par
 MissedWordsAtEverySize        a past board's basket and its missing words, whose lengths decide the reveal's height
 MissedWordsEndedBoard         past boards' baskets, their peach of a word and its card, and the words left missing
