@@ -307,6 +307,9 @@ public final class GameStorage {
     public func saveDayProgress(
         dayIndex: Int, sourceWord: String, found: [String], fromArchive: Bool
     ) {
+        // An ended day takes no more words, however they come: its list stays
+        // as it was when it ended. Under another word it's another board.
+        guard !dayEnded(dayIndex: dayIndex, sourceWord: sourceWord) else { return }
         let key = String(dayIndex)
         let progress = DayProgress(sourceWord: sourceWord, found: found)
         guard fromArchive else {
