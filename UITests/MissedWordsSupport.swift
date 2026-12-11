@@ -97,9 +97,24 @@ enum MissedBoard {
 
     /// Whether the ended board's letters scroll with the page: inside one of
     /// its scroll views, as `LayoutBudget.rackIsFixed` asks of the rack.
+    ///
+    /// **Swiped back until they are, or until it's clear they never will be.**
+    /// The end brings the reveal into view, which takes the letters above the
+    /// fold, and a frame off screen is in no scroll view's. Hittable isn't
+    /// enough to stop at: a row half under the top edge is hittable, and its
+    /// frame isn't inside. Pinned letters sit outside the list's scroll view,
+    /// so no number of swipes puts them in one.
     static func lettersScroll(_ app: XCUIApplication) -> Bool {
         let letters = app.descendants(matching: .any)["EndedLetters"]
         XCTAssertTrue(letters.waitForExistence(timeout: 10), "an ended board has no letters")
-        return app.scrollViews.allElementsBoundByIndex.contains { $0.frame.contains(letters.frame) }
+        func inside() -> Bool {
+            app.scrollViews.allElementsBoundByIndex.contains { $0.frame.contains(letters.frame) }
+        }
+        var swipes = 0
+        while !inside() && swipes < 15 {
+            app.swipeDown()
+            swipes += 1
+        }
+        return inside()
     }
 }

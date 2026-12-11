@@ -39,13 +39,20 @@ final class MissedWordsQuestion: XCTestCase {
                       "the body doesn't keep the rank the meter shows")
     }
 
-    /// The day seeded, then opened as yesterday from a day later.
+    /// The day seeded, then opened a day later as yesterday, from the title's
+    /// week: a new day opens on the title.
     func testOnAPastDayItSaysThisDaysGame() {
         let seeded = MissedBoard.launch(["-seedBoard", "6"])
         MissedBoard.waitForTheBoard(seeded)
         seeded.terminate()
-        let app = MissedBoard.launch(["-archiveDay", "1"], reset: false, dayOffset: ["-dayOffset", "-13"])
-        XCTAssertTrue(MissedBoard.endButton(app).waitForExistence(timeout: 60), "the past day has no button")
+        let app = MissedBoard.launch([], reset: false, title: true, dayOffset: ["-dayOffset", "-13"])
+        let week = app.buttons.matching(identifier: "WeekDay")
+        XCTAssertTrue(week.firstMatch.waitForExistence(timeout: 60), "no week on the title")
+        let yesterday = week.element(boundBy: week.count - 1)
+        XCTAssertTrue(yesterday.label.hasSuffix(", Played"), "yesterday isn't the day seeded")
+        yesterday.tap()
+        MissedBoard.waitForTheBoard(app)
+        XCTAssertTrue(MissedBoard.endButton(app).waitForExistence(timeout: 10), "the past day has no button")
         let ask = MissedBoard.ask(app)
         let body = ask.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",
                                                         "This will end this day's game")).firstMatch

@@ -107,6 +107,23 @@ final class MissedWordsEndedBoard: XCTestCase {
                        "the end grew the title's peach")
     }
 
+    /// A run left paused keeps today's start up, and the web can bring today's
+    /// board ended under it. The start comes first: Play and Peach rush where
+    /// the controls go, and blank tiles, never the ended board's letters.
+    func testTheStartComesFirstOverAnEndedBoard() {
+        let waiting = MissedBoard.launch(["-timedRun", "waiting"], title: true)
+        let paused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS 'paused'"), object: waiting.buttons["TitleRun"])
+        XCTAssertEqual(XCTWaiter.wait(for: [paused], timeout: 60), .completed, "no run left paused")
+        waiting.terminate()
+        let app = MissedBoard.launch(["-seedBoard", "6", "-endBoard", "1", "-coldStart", "1"], reset: false)
+        XCTAssertTrue(app.buttons["StartPlay"].waitForExistence(timeout: 60), "the start didn't come first")
+        XCTAssertTrue(app.buttons["StartRush"].exists, "the start lost Peach rush")
+        XCTAssertFalse(app.descendants(matching: .any)["EndedLetters"].exists,
+                       "the start shows the ended board's letters")
+        XCTAssertEqual(MissedBoard.lettered(app), 0, "the start shows letters")
+    }
+
     /// "Started" said a day had more to give, which an ended day doesn't, so
     /// every day below Ripening is "Played", ended or not.
     func testTheCalendarCallsADayBelowRipeningPlayed() {
