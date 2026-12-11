@@ -206,24 +206,45 @@ struct ScrollToMissed: ViewModifier {
 }
 #endif
 
-/// The ended board's letters: plain letters in a row, not tiles, so nothing on
-/// a board that takes no finds looks like it can be tapped. One element for
+/// The ended board's letters: plain letters, not tiles, so nothing on a board
+/// that takes no finds looks like it can be tapped. One element for
 /// VoiceOver, with every letter in it.
+///
+/// **One row while they fit it, and two rows of four once they don't,** as the
+/// rack has at the largest sizes, so the letters keep their size there. In one
+/// row at AX5 each letter had an eighth of the width, and on an SE the m
+/// reached the r.
 struct EndedLetters: View {
     let letters: [String]
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(letters.enumerated()), id: \.offset) { _, letter in
-                Text(letter.lowercased())
-                    .font(CuteFont.display(22, relativeTo: .title3))
-                    .foregroundStyle(Cute.ink)
-                    .frame(maxWidth: .infinity)
+        ViewThatFits(in: .horizontal) {
+            row(letters)
+            VStack(spacing: 6) {
+                row(Array(letters.prefix(half)))
+                row(Array(letters.dropFirst(half)))
             }
         }
         .padding(.vertical, 8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("The letters: " + letters.map { $0.uppercased() }.joined(separator: ", "))
         .accessibilityIdentifier("EndedLetters")
+    }
+
+    private var half: Int { (letters.count + 1) / 2 }
+
+    /// Each letter at its own width with a little room each side, then spread
+    /// across the row, so a row that can't hold them reads as not fitting.
+    private func row(_ part: [String]) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(part.enumerated()), id: \.offset) { _, letter in
+                Text(letter.lowercased())
+                    .font(CuteFont.display(22, relativeTo: .title3))
+                    .foregroundStyle(Cute.ink)
+                    .fixedSize()
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity)
+            }
+        }
     }
 }
