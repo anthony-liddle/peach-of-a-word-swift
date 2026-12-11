@@ -1,1 +1,1 @@
-Nothing in the game has changed since the last build. Only two checks that run before each build are different: the one that counts the letters within reach at the larger text sizes, now on one more phone, and the one that taps a letter, which now scrolls it into reach first.
+Nothing in the game has changed since the last build. Underneath, the app can now remember that a day's board was closed, which nothing uses yet.

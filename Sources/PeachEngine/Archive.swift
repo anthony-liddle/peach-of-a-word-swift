@@ -123,14 +123,20 @@ public func completionAlreadySeen(outcome: DayOutcome?) -> Bool {
 ///
 /// "Finished" is the calendar's own word, from `dayMark`, so the two cannot
 /// disagree about which days are done.
+///
+/// **An ended day is done, whatever it reached,** and the fallback over every
+/// past day leaves it out too: it takes no finds, so there's nothing to play
+/// (seeing what you missed, decided 10 December 2026). With every past day
+/// ended, nil, as with no past day.
 public func randomPastDay<Generator: RandomNumberGenerator>(
     firstPlayableDayIndex first: Int,
     todayIndex today: Int,
     outcomes: [Int: DayOutcome],
+    ended: Set<Int>,
     using generator: inout Generator
 ) -> Int? {
     guard today > first else { return nil }
-    let past = Array(first..<today)
+    let past = Array(first..<today).filter { !ended.contains($0) }
     let unfinished = past.filter { day in
         switch dayMark(for: day, outcome: outcomes[day], todayIndex: today) {
         case .noRecord, .incomplete: true

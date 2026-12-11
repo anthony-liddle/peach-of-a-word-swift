@@ -27,7 +27,7 @@ struct RandomPastDayTests {
         var generator = Seeded(state: 21)
         return (0..<count).map { _ in
             randomPastDay(firstPlayableDayIndex: first, todayIndex: today,
-                          outcomes: outcomes, using: &generator)
+                          outcomes: outcomes, ended: [], using: &generator)
         }
     }
 
@@ -64,6 +64,6 @@ struct RandomPastDayTests {
     func noPast() {
         var generator = Seeded(state: 1)
         #expect(randomPastDay(firstPlayableDayIndex: first, todayIndex: first,
-                              outcomes: [:], using: &generator) == nil)
+                              outcomes: [:], ended: [], using: &generator) == nil)
     }
 }
