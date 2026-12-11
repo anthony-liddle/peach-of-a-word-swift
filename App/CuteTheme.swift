@@ -72,6 +72,18 @@ enum Cute {
     static let tileEdge = Color(light: 0xFFD9C8, dark: 0x5A3D31, darkHigh: 0xA27A68)
     static let surfaceShadow = Color(light: 0xFFC9B4, dark: 0x150C08)
 
+    /// A placed tile's letter, drawn whole over the tile's dimmed face.
+    ///
+    /// The whole tile used to dim to 0.32, the web's value, which left the
+    /// letter at 1.6:1 on its face in light. A player reading back the letters
+    /// already used read them there. Antoine asked for 3:1 (vault,
+    /// `reports/2026-11-25 Accessibility Labels.md`, fix 10), so the face still
+    /// dims and the letter doesn't: `inkFaint` toward the dimmed face, to about
+    /// 3.3:1 in light and in dark, and 4.5:1 with Increase Contrast, which
+    /// lifts every dark pair. Under half a live letter's ratio in each, so the
+    /// tile still reads as used (`AppearanceContrastTests`).
+    static let placedLetter = Color(light: 0x9B7E6F, dark: 0x896C60, darkHigh: 0x9E8479)
+
     /// `--page-bg: linear-gradient(180deg, #fff4ee, #ffe6dc)`
     /// The foot of the page gradient, for anything pinned to the bottom edge
     /// that must sit on the page rather than on a band of its own.
