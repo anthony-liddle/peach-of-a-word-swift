@@ -10,6 +10,9 @@ import XCTest
 /// - the reminder's "Time" broke "Tim" over "e", and Licences' "Soundscape"
 ///   broke "Soundscap" over "e".
 ///
+/// The review row at the foot of Settings, "Love the game? Leave a review",
+/// came in 1.5 and is read on Settings' launch with the reminder's time.
+///
 /// XCUITest can't see any of it: an element's label is its whole string however
 /// it draws, and `performAccessibilityAudit(for: .textClipped)` passed the
 /// well's cut line on the board. So the verdicts come from `-exposeWordBreaks
@@ -41,9 +44,9 @@ final class WholeTextAtTheLargestSize: XCTestCase {
         Screen(what: "Peach rush",
                launch: ["-timedRun", "running", "-timedRunFreeze", "40"],
                probed: ["well"]),
-        Screen(what: "the reminder's time",
+        Screen(what: "Settings: the reminder's time and the review row",
                launch: ["-notificationAnswer", "granted", "-reminderOn", "1", "-openSettings", "1"],
-               probed: ["time"]),
+               probed: ["time", "review"]),
         Screen(what: "Licences",
                launch: ["-openSettings", "1", "-openLicences", "1"],
                probed: ["soundscape", "word-lists", "wiktionary", "typefaces"]

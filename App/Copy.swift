@@ -506,6 +506,17 @@ enum Vocabulary {
         return lines.joined(separator: " ")
     }
 
+    // MARK: - Leave a review
+
+    /// The last row of Settings, under Transfer from the website, and what it
+    /// does for VoiceOver. Both as proposed in `Game Copy.md`, "Settings, Leave
+    /// A Review", and set by the build prompt for 1.5.
+    static let reviewTitle = "Love the game? Leave a review"
+    static let reviewHint = "Opens the App Store"
+    /// The game's page in the App Store, at its write-a-review sheet. Only a
+    /// real iPhone's App Store opens the sheet; anywhere else it's the page.
+    static let reviewLink = URL(string: "https://apps.apple.com/app/id6799815181?action=write-review")!
+
     /// The Licences list's entries: a title, and a sentence on what each
     /// covers, which heads its page too.
     ///

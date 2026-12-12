@@ -39,8 +39,11 @@
 #   class left where it was: `LargeContentOnCappedControls` on shard 3, the
 #   other two on 4. Then 9 and 20 seconds more on the same desk, scaled the
 #   same way, for the run's clock and the crown card's headline.
+# - `LeaveAReview`: none yet. 15.5 seconds on a desk's iPhone 17 Pro, scaled
+#   by the same 1.47, and placed on shard 4 by `balance`'s cost with every
+#   other class left where it was.
 #
-# **On these, the shards' tests come to 36.7, 36.3, 36.5 and 36.2 minutes,**
+# **On these, the shards' tests come to 36.7, 36.3, 36.5 and 36.6 minutes,**
 # and each job spends about 11 more booting and warming up. A slow day runs
 # longer: #170's shard 4 took 59.2 minutes, and `main`'s shard 2 took 56.6 on
 # its merge, so the shard jobs may run 75 (`test.yml`). Five shards would mean
@@ -128,3 +131,4 @@
 4        PeachRush                          695
 4        LargeContentOnTheDays              28
 4        RotorHeadings                      80
+4        LeaveAReview                       23

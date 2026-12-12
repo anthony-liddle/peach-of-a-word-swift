@@ -49,7 +49,7 @@ REPO="anthony-liddle/orchard"
 # somebody look at the numbers rather than inherit them. Expect those tests to
 # fail on a bump; read the diff before editing them, and never loosen one to
 # make a bump quiet.
-VERSION="v1.11.3"
+VERSION="v1.11.4"
 
 # ---------------------------------------------------------------------------
 # THE ARCHIVES THIS REPOSITORY TAKES FROM A RELEASE.
@@ -123,9 +123,9 @@ VERSION="v1.11.3"
 # download, a verification and a home in Data/, because the loop below already
 # does all three for every name it finds there.
 ARCHIVES=(
-  "lexicon.tar.gz|246163a4ce66937c23cd3a26d1343d500fecdbcbc347f62545a7c69dd202d715|lexicon|enable.txt:705d8a1d6f6236a1453f89694dea44d32e99869d4d83e5a6c25a40fc7a8d4307,scowl95-additions.txt:203a1fc9becb34b9b4e6673d9b5842feae321b7f83c9fd36efd0bb6caf5c1f1d,common-pool.txt:69df7fda7183e699bd319349667a30ddf0f824ed8b1af804703d4e8df0cfcf37,beyond-size-70.txt:48b4f34a431e9c0179b01698dcb195b4631739398fa5ba7b4ac60bfc11005779,beyond-size-95.txt:e9a0eabad9dbea44cffb7ce995df516c68938a33ca15ed2e451f18aaa027b8cd,gloss-provenance.tsv:0b6719c97fc47e0acce41072634b2fff1ca23606d051e2d7fa329a07821481ff"
-  "etymology.tar.gz|89a70ab4b2e4ddfc6dddc1de6b32339f2a16f5803dcca8d91545b5e4dcb83d49|etymology|etymology.tsv:e35c4264235731dbf590453dd929d4b644e5b8f6bcf9263330d364d94d04e95f"
-  "definitions.tar.gz|13eb79ca1acc55f192ec9a2dac883b828904f321da1dd07e5756c4d6ade926ce|definitions|definitions.tsv:90cdff5ab497babc66028e0a15d43762a19b44dd371ab7652e518ad732abd9d6"
+  "lexicon.tar.gz|3eccbb986e494f6fe450b0b82960a39780fc64fa4bb24d9f2c6908d70962cfbd|lexicon|enable.txt:2ebb25207c574a02e1bd561f0bad332203559739500fcd51f1659ef82e780164,scowl95-additions.txt:203a1fc9becb34b9b4e6673d9b5842feae321b7f83c9fd36efd0bb6caf5c1f1d,common-pool.txt:69df7fda7183e699bd319349667a30ddf0f824ed8b1af804703d4e8df0cfcf37,beyond-size-70.txt:48b4f34a431e9c0179b01698dcb195b4631739398fa5ba7b4ac60bfc11005779,beyond-size-95.txt:e9a0eabad9dbea44cffb7ce995df516c68938a33ca15ed2e451f18aaa027b8cd,gloss-provenance.tsv:0454342ba723c1295a8783b1c1ceca682a4f5419bd5782f7b89bb6a3d9fd4c92"
+  "etymology.tar.gz|47e11ca735cd06e5bb81b65415468d87c18642642fa0d95c380a646458250153|etymology|etymology.tsv:e35c4264235731dbf590453dd929d4b644e5b8f6bcf9263330d364d94d04e95f"
+  "definitions.tar.gz|d11984c893110710aea387811c5a97ae6a7b892831f189355538091971e5fa30|definitions|definitions.tsv:e225f9740d269a74b2f16d9ecbfdf00d915330fff71c187782849db2f09aba93"
 )
 
 # Split one ARCHIVES row into the four globals the loops below read.
