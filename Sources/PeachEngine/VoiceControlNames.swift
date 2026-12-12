@@ -7,8 +7,10 @@ import Foundation
 /// than the screen does.** "Share your result" for "Share", "Letter i" for
 /// "i", "Reminder time" for "Time". Apple's guidance for the Voice Control
 /// label: "Match Voice Control labels to the visible text." A player reading
-/// "Share" says "Tap Share", and "Show names" prints a control's first name
-/// over it, so the words on screen go first.
+/// "Share" says "Tap Share", so the words on screen go first. ("Show names"
+/// doesn't always print the first name: by iOS 26.5's code it prints the
+/// shortest name no other control on the screen shares, so How to play showed
+/// "How to", 12 December 2026.)
 ///
 /// **VoiceOver's name stays, after them.** A command that found a control
 /// before still finds it, and a control with nothing shown keeps the one name

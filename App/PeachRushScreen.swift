@@ -202,6 +202,7 @@ struct PeachRushHeader: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Vocabulary.backToTitle)
+        .voiceControlNames(Vocabulary.backToTitle)
         .accessibilityShowsLargeContentViewer {
             Label(Vocabulary.backToTitle, systemImage: "chevron.backward")
         }
@@ -301,6 +302,8 @@ struct PeachRushButton: View {
         .buttonStyle(PillPressStyle())
         .accessibilityIdentifier(identifier)
         .accessibilityShowsLargeContentViewer { Text(title) }
+        // On to the basket: "Basket" as well.
+        .voiceControlNames(title)
     }
 }
 

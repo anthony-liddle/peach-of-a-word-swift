@@ -291,6 +291,8 @@ struct CardWayOut: View {
             // Past AX1 the bar stops growing (below), so a long press shows
             // the way out large, and Share under it (fix 14).
             .accessibilityShowsLargeContentViewer { Text(label) }
+            // "Basket", or a rarity's name, as well as its words.
+            .voiceControlNames(label)
 
             if let share {
                 share.accessibilityIdentifier("CardShare")

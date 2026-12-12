@@ -229,6 +229,8 @@ struct TitleLink: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
+        // How to play: "Rules" as well.
+        .voiceControlNames(title)
     }
 }
 

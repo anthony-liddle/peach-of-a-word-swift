@@ -63,7 +63,10 @@ struct FoundSummary: View {
     /// would shift under her thumb mid-play. The tier caption was fixed for
     /// exactly that reason and the same argument applies. A stable row costs a
     /// little width and buys never moving.
-    private static let rungs: [(WordCategory, String)] = [
+    ///
+    /// Read by `Vocabulary.voiceControlShortName(for:)` too, for a card's way
+    /// back to one of these lists.
+    static let rungs: [(WordCategory, String)] = [
         (.uncommon, "Uncommon"), (.rare, "Rare"), (.mythic, "Mythic"),
     ]
 

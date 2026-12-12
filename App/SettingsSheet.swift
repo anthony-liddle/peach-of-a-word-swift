@@ -625,6 +625,8 @@ struct SheetCloseButton: View {
         .background(Cute.pageBackground)
         // Spoken as written, not as the capitals drawn.
         .accessibilityLabel(title)
+        // How to play's first run says Pick the peaches: "Start" as well.
+        .voiceControlNames(title)
         .accessibilityIdentifier(identifier)
     }
 }

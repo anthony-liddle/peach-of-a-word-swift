@@ -6,9 +6,8 @@ import Testing
 ///
 /// Fix 6 of the accessibility labels check (vault, `reports/2026-11-25
 /// Accessibility Labels.md`). Voice Control finds a control by what the player
-/// says, and "Show names" prints each control's first name over it. Until 1.5
-/// it had only VoiceOver's names, which say more than the screen: "Share your
-/// result" for "Share", "Letter i" for "i".
+/// says. Until 1.5 it had only VoiceOver's names, which say more than the
+/// screen: "Share your result" for "Share", "Letter i" for "i".
 ///
 /// **The views are held structurally, deliberately.** XCUITest can't read
 /// input labels, and `App/` belongs to the Xcode target, so there is no view to
