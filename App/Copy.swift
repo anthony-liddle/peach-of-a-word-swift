@@ -192,6 +192,41 @@ enum Vocabulary {
     /// the list of them.
     static func closeToRung(_ name: String) -> String { "Back to \(name)" }
 
+    // MARK: - Voice Control
+
+    /// A second name for Voice Control, said as "Tap Basket", for a control
+    /// whose name has "to" in it, and for Pick the peaches.
+    ///
+    /// **Voice Control won't take "to" in a command.** On Antoine's phone on
+    /// 12 December 2026 (Peach Dev from 507a552), "Tap How to play" and "Tap
+    /// Back to today" pressed nothing, though "Show numbers" and a number
+    /// pressed both, and dictation in Notes wrote both phrases right. "Pick
+    /// the peaches" failed by name too, for a reason not found.
+    ///
+    /// **First, for a name with "to" in it.** "Show names" prints a short form
+    /// of a control's first name only: with these second, How to play showed
+    /// "How to" and the back arrow "Back to", the names that fail, while "Tap
+    /// Rules" worked (Antoine's phone, 12 December 2026, Peach Dev from
+    /// `07948f2`). Pick the peaches keeps its words first and Start after
+    /// them. See `VoiceControlNames.names(shown:spoken:short:)`.
+    ///
+    /// **One word each,** none a word Voice Control drops or a command of its
+    /// own. Antoine chose Title, Basket, Today, Rules and Start; Basket for On
+    /// to the basket, and a rarity's name for a card's way back to its list,
+    /// follow them. Each is held to its control, to coming first when it
+    /// should, and to being the only one on its screen, by
+    /// `VoiceControlShortNames`.
+    static func voiceControlShortName(for shown: String) -> String? {
+        switch shown {
+        case backToTitle: "Title"
+        case revealClose, runToBasket: containerCapitalized
+        case backToToday: "Today"
+        case howToPlayTitle: "Rules"
+        case mastheadSubline: "Start"
+        default: FoundSummary.rungs.lazy.map(\.1).first { closeToRung($0) == shown }
+        }
+    }
+
     /// Shown in place of the next rank once the ladder is topped out.
     ///
     /// **Deliberately not the web's sentence.** The web says "Top rank. The full

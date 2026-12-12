@@ -19,6 +19,9 @@ import SwiftUI
 /// where the web puts its footer, and the web's colophon keeps its credits,
 /// since the web has no Settings.
 struct Colophon: View {
+    /// Read so the slanted face is sized, and redrawn, with the text size
+    /// (`CuteFont.bodyOblique`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var body: some View {
         // **Centred.** Bea's reason is the whole brief: "it made it feel more
         // intentional". Left-aligned it read as the next item in the list
@@ -28,7 +31,7 @@ struct Colophon: View {
         // and `.italic()` would render the upright while reading in the source
         // as though the styling had been matched. See `CuteFont.bodyOblique`.
         Text(Vocabulary.dedication)
-            .font(CuteFont.bodyOblique(11, relativeTo: .caption2))
+            .font(CuteFont.bodyOblique(11, relativeTo: .caption2, at: dynamicTypeSize))
             .foregroundStyle(Cute.inkFaint)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, alignment: .center)

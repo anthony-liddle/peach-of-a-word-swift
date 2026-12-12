@@ -90,6 +90,9 @@ struct MissedMark: View {
 /// dashed outline, and no points, since it earned none. Opens its card as a
 /// find does. Spoken "not found" where a find says its points.
 struct MissedChip: View {
+    /// Read so the slanted face is sized, and redrawn, with the text size
+    /// (`CuteFont.bodyOblique`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let word: String
     let isPeach: Bool
     let onSelect: () -> Void
@@ -101,7 +104,7 @@ struct MissedChip: View {
                 MissedMark(isPeach: isPeach)
                 Text(word)
                     .font(isPeach
-                          ? CuteFont.bodyOblique(17, weight: "SemiBold", relativeTo: .body)
+                          ? CuteFont.bodyOblique(17, weight: "SemiBold", relativeTo: .body, at: dynamicTypeSize)
                           : CuteFont.body(17, relativeTo: .body))
                     .foregroundStyle(Cute.inkSoft)
             }

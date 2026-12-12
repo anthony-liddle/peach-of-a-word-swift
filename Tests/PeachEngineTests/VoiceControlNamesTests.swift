@@ -6,9 +6,8 @@ import Testing
 ///
 /// Fix 6 of the accessibility labels check (vault, `reports/2026-11-25
 /// Accessibility Labels.md`). Voice Control finds a control by what the player
-/// says, and "Show names" prints each control's first name over it. Until 1.5
-/// it had only VoiceOver's names, which say more than the screen: "Share your
-/// result" for "Share", "Letter i" for "i".
+/// says. Until 1.5 it had only VoiceOver's names, which say more than the
+/// screen: "Share your result" for "Share", "Letter i" for "i".
 ///
 /// **The views are held structurally, deliberately.** XCUITest can't read
 /// input labels, and `App/` belongs to the Xcode target, so there is no view to
@@ -43,6 +42,44 @@ struct VoiceControlNamesTests {
                 == ["No letters picked yet"])
         #expect(VoiceControlNames.names(shown: ["", "  "], spoken: "Picked so far: t e")
                 == ["Picked so far: t e"])
+    }
+
+    // MARK: - A word for a name with "to" in it
+
+    /// The words the app gives, as `Vocabulary.voiceControlShortName(for:)`.
+    private static let words = ["How to play": "Rules", "Back to the basket": "Basket",
+                                "Pick the peaches": "Start"]
+
+    @Test("a name with \"to\" in it is known first by its word, so Show names prints that")
+    func wordFirstForTo() {
+        #expect(VoiceControlNames.names(shown: ["How to play"], spoken: "How to play",
+                                        short: { Self.words[$0] })
+                == ["Rules", "How to play"])
+        #expect(VoiceControlNames.names(shown: ["Back to the basket"],
+                                        spoken: "Back to the basket, Peachy Keen Supreme",
+                                        short: { Self.words[$0] })
+                == ["Basket", "Back to the basket", "Back to the basket, Peachy Keen Supreme"])
+    }
+
+    @Test("a name without \"to\" keeps its words first, and its word after them")
+    func wordLastWithoutTo() {
+        #expect(VoiceControlNames.names(shown: ["Pick the peaches"], spoken: "Pick the peaches",
+                                        short: { Self.words[$0] })
+                == ["Pick the peaches", "Start"])
+        #expect(VoiceControlNames.names(shown: ["Share"], spoken: "Share your result",
+                                        short: { Self.words[$0] })
+                == ["Share", "Share your result"])
+    }
+
+    @Test("\"to\" counts as a word only: not inside another, whatever its case")
+    func toIsAWord() {
+        #expect(VoiceControlNames.hasTo("Back to today"))
+        #expect(VoiceControlNames.hasTo("On To the basket"))
+        #expect(VoiceControlNames.hasTo("Back to Uncommon"))
+        #expect(!VoiceControlNames.hasTo("Today"))
+        #expect(!VoiceControlNames.hasTo("Tomato stone"))
+        #expect(!VoiceControlNames.hasTo("Into the basket"))
+        #expect(!VoiceControlNames.hasTo("Pick the peaches"))
     }
 
     // MARK: - The controls
@@ -83,7 +120,7 @@ struct VoiceControlNamesTests {
                 spoken: "Vocabulary.reminderTimeSpoken", shown: "shown: Vocabulary.reminderTime"),
     ]
 
-    @Test("each control gets its words on screen as Voice Control's first name",
+    @Test("each control is given its words on screen through spokenName",
           arguments: controls)
     func named(_ control: Control) throws {
         let text = try #require(Self.source(control.file), "no \(control.file)")

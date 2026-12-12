@@ -1,17 +1,25 @@
 import XCTest
 
 /// What `-exposeAccessibilityWalk 1` reads on the screen showing: the headings
-/// VoiceOver's rotor would list, in its order, and what a long press on each
-/// element would show in the Large Content Viewer, as `label>title`.
+/// VoiceOver's rotor would list, in its order, what a long press on each
+/// element would show in the Large Content Viewer, as `label>title`, and the
+/// names Voice Control is given for each control.
 ///
-/// XCUITest can't see either: its tree has no heading trait, and nothing in it
-/// says what the viewer shows. The app walks its own windows the way VoiceOver
-/// does and writes the answer into one line (`AccessibilityWalkProbe`).
+/// XCUITest can't see any of them: its tree has no heading trait, nothing in it
+/// says what the viewer shows, and it has no input labels. The app walks its
+/// own windows the way VoiceOver does and writes the answer into one line
+/// (`AccessibilityWalkProbe`).
 struct AccessibilityWalk {
     let headings: [String]
     /// Each element the viewer would show something for: its spoken label,
     /// and the title the viewer shows.
     let shown: [(label: String, title: String)]
+    /// Each control Voice Control can tap, on the sheet showing and under it:
+    /// its spoken label, and the names Voice Control is given for it, which
+    /// are the label alone when the app gives none.
+    let names: [(label: String, names: [String])]
+    /// How many times the game has told iOS the layout changed.
+    let layoutChanges: Int
 
     init(_ line: String) {
         var fields: [String: String] = [:]
@@ -26,6 +34,14 @@ struct AccessibilityWalk {
         shown = list("shown").map { entry in
             let pair = entry.split(separator: ">", maxSplits: 1).map(String.init)
             return (pair.first ?? "", pair.count == 2 ? pair[1] : "")
+        }
+        layoutChanges = Int(fields["layoutChanged"] ?? "") ?? 0
+        names = list("names").map { entry in
+            let pair = entry.split(separator: ">", maxSplits: 1).map(String.init)
+            let label = pair.first ?? ""
+            let given = pair.count == 2
+                ? pair[1].split(separator: "\u{00A6}").map(String.init) : []
+            return (label, given.isEmpty ? [label] : given)
         }
     }
 

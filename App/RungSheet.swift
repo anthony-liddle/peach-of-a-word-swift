@@ -147,6 +147,7 @@ struct RungSheet: View {
                 // Past AX1 a long press shows it large, as the cards' way out
                 // does (fix 14).
                 .accessibilityShowsLargeContentViewer { Text(Vocabulary.revealClose) }
+                .voiceControlNames(Vocabulary.revealClose)
                 // **Grows to AX1 and stops,** as the cards' bar does, with the
                 // same way back on it, and for the same reason: it's pinned
                 // under the words, and every point it grows is taken from the

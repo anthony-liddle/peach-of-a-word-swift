@@ -1555,6 +1555,9 @@ private struct DebugScrollAnchor: ViewModifier {
 /// same reason it never came from `MessageLine`: this view is instantiated
 /// twice, once per arm of the `ViewThatFits`, and the root exactly once.
 struct ComposingStick: View {
+    /// Read so the slanted face is sized, and redrawn, with the text size
+    /// (`CuteFont.bodyOblique`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let word: String
     var feedback: GameModel.Feedback = .none
     /// Bumped on every resolved guess, so a rejection can be told from the same
@@ -1695,14 +1698,14 @@ struct ComposingStick: View {
                 // at AX5, and "Pick letters to…" on the SE, since one line of
                 // that size was all its height left room for.
                 Text(Vocabulary.inputPlaceholder)
-                    .font(CuteFont.bodyOblique(15, relativeTo: .subheadline))
+                    .font(CuteFont.bodyOblique(15, relativeTo: .subheadline, at: dynamicTypeSize))
                     .tracking(0.6)
                     .foregroundStyle(Cute.inkFaint)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
                     .probingWholeText("well", Vocabulary.inputPlaceholder, floor: 0.6) {
-                        Text($0).font(CuteFont.bodyOblique(15, relativeTo: .subheadline)).tracking(0.6)
+                        Text($0).font(CuteFont.bodyOblique(15, relativeTo: .subheadline, at: dynamicTypeSize)).tracking(0.6)
                     }
                     .padding(.horizontal, 12)
             } else {

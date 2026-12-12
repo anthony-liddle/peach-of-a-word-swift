@@ -130,12 +130,13 @@ enum CuteFont {
     /// So the shear is applied by hand through CoreText, which is the same
     /// thing the browser does. The cost is that a `CTFont`-backed `Font` carries
     /// no `relativeTo:`, so Dynamic Type has to be applied to the point size
-    /// manually with `UIFontMetrics`.
+    /// by hand, from the text size the view is drawn at (`scaledSize`).
     static func displayOblique(
         _ size: CGFloat,
-        relativeTo style: UIFont.TextStyle = .largeTitle
+        relativeTo style: UIFont.TextStyle = .largeTitle,
+        at typeSize: DynamicTypeSize
     ) -> Font {
-        let scaled = UIFontMetrics(forTextStyle: style).scaledValue(for: size)
+        let scaled = scaledSize(size, relativeTo: style, at: typeSize)
         // c is the horizontal shear term. 0.18 is close to the ~11 degree slant
         // browsers use for synthetic obliques.
         var shear = CGAffineTransform(a: 1, b: 0, c: 0.18, d: 1, tx: 0, ty: 0)
@@ -156,17 +157,41 @@ enum CuteFont {
     /// The web's dedication is italic, so matching it needs the browser's own
     /// trick: slant the upright by hand. Same 0.18 shear as the display face,
     /// and the same cost, that a `CTFont`-backed `Font` carries no
-    /// `relativeTo:` and Dynamic Type has to be applied to the point size with
-    /// `UIFontMetrics` instead.
+    /// `relativeTo:` and Dynamic Type has to be applied to the point size by
+    /// hand instead (`scaledSize`).
     static func bodyOblique(
         _ size: CGFloat,
         weight: String = "Regular",
-        relativeTo style: UIFont.TextStyle = .body
+        relativeTo style: UIFont.TextStyle = .body,
+        at typeSize: DynamicTypeSize
     ) -> Font {
-        let scaled = UIFontMetrics(forTextStyle: style).scaledValue(for: size)
+        let scaled = scaledSize(size, relativeTo: style, at: typeSize)
         var shear = CGAffineTransform(a: 1, b: 0, c: 0.18, d: 1, tx: 0, ty: 0)
         let upright = CTFontCreateWithName("Nunito-\(weight)" as CFString, scaled, nil)
         return Font(CTFontCreateCopyWithAttributes(upright, scaled, &shear, nil))
+    }
+
+    /// A slanted face's point size at the text size its view is drawn at.
+    ///
+    /// **From the view's own `dynamicTypeSize`, which each caller reads and
+    /// passes in.** It was read from UIKit, `UIFontMetrics` with no traits,
+    /// whenever the view's body happened to run, and nothing made that body
+    /// depend on the text size. On Antoine's phone (12 December 2026)
+    /// "for Bea" stayed at its AX5 size after the text went back to normal,
+    /// until the app was quit; in the simulator, from AX5 down to L, "The
+    /// basket" went from 126 points tall to 24 and the dedication stayed at
+    /// 56. A view that reads the environment's text size is drawn again when it
+    /// changes, and the face is then sized from the same value as the upright
+    /// text around it. That includes a `.dynamicTypeSize` cap, which none of
+    /// the slanted text sits under today. No default, so a new caller has to
+    /// say where its size comes from. `DedicationFollowsTheTextSize` holds it.
+    private static func scaledSize(
+        _ size: CGFloat,
+        relativeTo style: UIFont.TextStyle,
+        at typeSize: DynamicTypeSize
+    ) -> CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        return UIFontMetrics(forTextStyle: style).scaledValue(for: size, compatibleWith: traits)
     }
 
     /// Nunito. Everything else.

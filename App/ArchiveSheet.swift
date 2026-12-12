@@ -238,6 +238,9 @@ struct ArchiveSheet: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // Close from the title; from the board, the way back to the
+            // basket, "Basket" as well.
+            .voiceControlNames(closeTitle)
             .foregroundStyle(Cute.accentDeep)
             .padding(.horizontal, Self.gutter)
             .padding(.bottom, 8)

@@ -352,6 +352,7 @@ struct TierMeterView: View {
                         }
                 }
                 .buttonStyle(.plain)
+                .voiceControlNames(Vocabulary.backToToday)
             } else if streak > 0 {
                 streakLabel(streak)
             }
@@ -526,6 +527,7 @@ struct TierMeterView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Vocabulary.backToTitle)
+        .voiceControlNames(Vocabulary.backToTitle)
         .accessibilityShowsLargeContentViewer {
             Label(Vocabulary.backToTitle, systemImage: "chevron.backward")
         }

@@ -118,6 +118,9 @@ struct SourceRevealCard: View {
 /// run to any length, because `withdraw` measures 1,209pt against an 874pt
 /// phone and no arrangement makes that fit.
 private struct RevealContent: View {
+    /// Read so the slanted face is sized, and redrawn, with the text size
+    /// (`CuteFont.bodyOblique`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let word: String
     var entry: SourceEntry?
     let provenance: GlossProvenance
@@ -159,7 +162,7 @@ private struct RevealContent: View {
                     // Obliqued rather than italicised. See
                     // `CuteFont.bodyOblique`.
                     Text(Vocabulary.revealKicker)
-                        .font(CuteFont.bodyOblique(15, relativeTo: .subheadline))
+                        .font(CuteFont.bodyOblique(15, relativeTo: .subheadline, at: dynamicTypeSize))
                         .foregroundStyle(Cute.inkFaint)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -288,6 +291,8 @@ struct CardWayOut: View {
             // Past AX1 the bar stops growing (below), so a long press shows
             // the way out large, and Share under it (fix 14).
             .accessibilityShowsLargeContentViewer { Text(label) }
+            // "Basket", or a rarity's name, as well as its words.
+            .voiceControlNames(label)
 
             if let share {
                 share.accessibilityIdentifier("CardShare")

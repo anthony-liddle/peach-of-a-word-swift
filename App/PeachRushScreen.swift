@@ -29,6 +29,7 @@ struct PeachRushScreen: View {
                     // no clock to pause (vault, `reports/2026-11-25
                     // Accessibility Labels.md`, finding 5).
                     .accessibilityAction(.escape) { onTitle() }
+                    .onAppear { PeachRushResult.layoutChanged() }
             } else {
                 ViewThatFits(in: .vertical) {
                     fixed(run)
@@ -202,6 +203,7 @@ struct PeachRushHeader: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Vocabulary.backToTitle)
+        .voiceControlNames(Vocabulary.backToTitle)
         .accessibilityShowsLargeContentViewer {
             Label(Vocabulary.backToTitle, systemImage: "chevron.backward")
         }
@@ -301,6 +303,8 @@ struct PeachRushButton: View {
         .buttonStyle(PillPressStyle())
         .accessibilityIdentifier(identifier)
         .accessibilityShowsLargeContentViewer { Text(title) }
+        // On to the basket: "Basket" as well.
+        .voiceControlNames(title)
     }
 }
 
@@ -350,6 +354,32 @@ struct PeachRushResult: View {
     private var best: (word: String, points: Int)? {
         guard let puzzle = model.puzzle else { return nil }
         return bestRunWord(run.found) { findScore($0, rung: classifyWord($0, in: puzzle)) }
+    }
+
+    /// Tells iOS the layout changed, so Voice Control numbers the result.
+    ///
+    /// **Taking the run's place in the same view tells iOS nothing.** With
+    /// "Show numbers" on through a run, the result kept the run's numbers over
+    /// where the tiles were, and On to the basket, Share and Done had none
+    /// (Antoine's phone, 12 December 2026). Nothing of the run is left in the
+    /// tree behind it (`RunResultForVoiceControl`); Voice Control just hadn't
+    /// been told to look again, and a layout change is one of the
+    /// notifications it watches for.
+    ///
+    /// **Layout, not screen:** a screen change also plays VoiceOver's
+    /// new-screen sound and moves its focus to the top, while the result's
+    /// line, "Time's up", is being said. VoiceOver's focus was on a tile or
+    /// End, which have gone, so it moves either way.
+    ///
+    /// On the main actor's next turn, once the result's buttons are in the
+    /// tree rather than in the update that puts them there.
+    static func layoutChanged() {
+        Task { @MainActor in
+            UIAccessibility.post(notification: .layoutChanged, argument: nil)
+            #if DEBUG
+            AccessibilityWalkProbe.shared.layoutChanges += 1
+            #endif
+        }
     }
 
     var body: some View {
@@ -468,7 +498,7 @@ struct PeachRushResult: View {
                             .foregroundStyle(Cute.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(word)
-                            .font(CuteFont.bodyOblique(22, weight: "SemiBold", relativeTo: .title2))
+                            .font(CuteFont.bodyOblique(22, weight: "SemiBold", relativeTo: .title2, at: dynamicTypeSize))
                             .foregroundStyle(Cute.crownDeep)
                     }
                     if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
