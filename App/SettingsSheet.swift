@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Settings, a sheet from the title screen: the sound and vibration switches,
 /// word counts by length, the daily reminder, the appearance, How the words
-/// work, Licences, and the privacy policy.
+/// work, Licences, the privacy policy, Transfer from the website, and at the
+/// foot a row to leave a review.
 ///
 /// **A short list,** as the design pass mocked and Antoine chose: the switch on
 /// top, and three rows that open what they name.
@@ -91,6 +92,7 @@ struct SettingsSheet: View {
                             appearanceCard
                             rows
                             daysCard
+                            reviewCard
                         }
                         .padding(.horizontal, 22)
                         .padding(.vertical, 24)
@@ -108,6 +110,9 @@ struct SettingsSheet: View {
             .navigationDestination(for: Licences.Page.self) { LicenceTextPage(page: $0) }
         }
         .tint(Cute.accentDeep)
+        #if DEBUG
+        .modifier(HoldingLinks())
+        #endif
         .interactiveDismissDisabled(daysBringing)
         .alert(daysPlan.map { Vocabulary.daysQuestion($0, streakGoing: streakGoing($0)) } ?? "",
                isPresented: $daysAsking,
@@ -389,6 +394,14 @@ struct SettingsSheet: View {
         .overlay(card.stroke(Cute.tileEdge, lineWidth: 1))
     }
 
+    /// The last row: Love the game? Leave a review. A card of its own under
+    /// Transfer from the website, as the build prompt for 1.5 placed it.
+    private var reviewCard: some View {
+        ReviewRow()
+            .background(card.fill(Cute.paperDeep))
+            .overlay(card.stroke(Cute.tileEdge, lineWidth: 1))
+    }
+
     /// Transfer from the website: a line on where to copy the days, iOS's own Paste, and
     /// the one message after. **The Paste button asks iOS for no permission:**
     /// the player's tap on it is the permission, which is why it's this button
@@ -482,18 +495,76 @@ struct SettingsSheet: View {
     }
 }
 
+/// The review row: the App Store's write-a-review page for this game.
+///
+/// **Only when the player taps it.** The game never asks for a review on its
+/// own, at any moment; `LeaveAReviewTests` holds the whole app to that.
+///
+/// **Handed to the system, not a Safari view.** The page is the App Store's,
+/// and `SafariPage` shows only the game's own site. On an iPhone the App Store
+/// opens at the write-a-review sheet. A simulator has no App Store, so there
+/// it opens in Safari.
+///
+/// A view of its own so it reads `openURL` from inside the sheet, where
+/// `-holdLinks 1` replaces it for the UI tests (`HoldingLinks`). Its name is
+/// its words, for VoiceOver and Voice Control alike; the hint says where it
+/// goes.
+private struct ReviewRow: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button { openURL(Vocabulary.reviewLink) } label: {
+            SettingsRow(title: Vocabulary.reviewTitle, note: nil, trailing: "arrow.up.right",
+                        probe: "review")
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Vocabulary.reviewHint)
+        .accessibilityIdentifier("SettingsReview")
+    }
+}
+
+#if DEBUG
+/// `-holdLinks 1`: a link Settings opens is held, not opened, and its address
+/// shown as `DebugHeldLink`, so a UI test can read where a row goes without
+/// the app leaving for Safari.
+private struct HoldingLinks: ViewModifier {
+    @State private var held: String?
+
+    func body(content: Content) -> some View {
+        if UserDefaults.standard.bool(forKey: "holdLinks") {
+            content
+                .environment(\.openURL, OpenURLAction { url in
+                    held = url.absoluteString
+                    return .handled
+                })
+                .overlay(alignment: .topLeading) {
+                    if let held {
+                        Text(held)
+                            .font(.caption2)
+                            .accessibilityIdentifier("DebugHeldLink")
+                            .allowsHitTesting(false)
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+#endif
+
 /// One row of the settings list: a title, an optional line, and where it goes.
+/// `probe` names the title for `-exposeWordBreaks 1`, for a row whose title is
+/// held whole at AX5 (`WholeTextAtTheLargestSize`).
 private struct SettingsRow: View {
     let title: String
     let note: String?
     let trailing: String
+    var probe: String?
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
-                    .foregroundStyle(Cute.ink)
+                titleText
                 if let note {
                     Text(note)
                         .font(CuteFont.body(13, relativeTo: .footnote))
@@ -512,6 +583,19 @@ private struct SettingsRow: View {
         .frame(minHeight: 52)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var titleText: some View {
+        let text = Text(title)
+            .font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
+            .foregroundStyle(Cute.ink)
+        if let probe {
+            text.probingWholeText(probe, title) {
+                Text($0).font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
+            }
+        } else {
+            text
+        }
     }
 }
 
