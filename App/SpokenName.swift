@@ -12,21 +12,24 @@ extension View {
     /// `VoiceControlNamesTests` holds the controls the labels check named to
     /// calling this.
     ///
-    /// Then `Vocabulary.voiceControlShortName(for:)`'s word for any of `shown`
-    /// that has one: the title's button says "Back to the basket" once the
-    /// basket is full, and both its names have "to" in them.
+    /// And `Vocabulary.voiceControlShortName(for:)`'s word for any of `shown`
+    /// that has one, first if that has "to" in it: the title's button says
+    /// "Back to the basket" once the basket is full, and is known first as
+    /// Basket.
     func spokenName(_ spoken: String, shown: String...) -> some View {
         accessibilityLabel(spoken)
-            .accessibilityInputLabels(VoiceControlNames.names(shown: shown, spoken: spoken)
-                                      + shown.compactMap(Vocabulary.voiceControlShortName(for:)))
+            .accessibilityInputLabels(VoiceControlNames.names(
+                shown: shown, spoken: spoken, short: { Vocabulary.voiceControlShortName(for: $0) }))
     }
 
-    /// Voice Control's names for a control named by `shown`: those words,
-    /// then `Vocabulary.voiceControlShortName(for:)`'s word when it has one,
-    /// for the controls whose names have "to" in them. With none, the words
-    /// alone, which are the names Voice Control makes from the label anyway,
-    /// so a shared button can call this whatever it says.
+    /// Voice Control's names for a control named by `shown`: those words and
+    /// `Vocabulary.voiceControlShortName(for:)`'s word when it has one, the
+    /// word first when the words have "to" in them, so "Show names" prints it
+    /// (`VoiceControlNames`). With no word, the words alone, which are the
+    /// names Voice Control makes from the label anyway, so a shared button can
+    /// call this whatever it says.
     func voiceControlNames(_ shown: String) -> some View {
-        accessibilityInputLabels([shown] + [Vocabulary.voiceControlShortName(for: shown)].compactMap { $0 })
+        accessibilityInputLabels(VoiceControlNames.names(
+            shown: [shown], spoken: shown, short: { Vocabulary.voiceControlShortName(for: $0) }))
     }
 }

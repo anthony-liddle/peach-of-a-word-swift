@@ -201,17 +201,20 @@ enum Vocabulary {
     /// 12 December 2026 (Peach Dev from 507a552), "Tap How to play" and "Tap
     /// Back to today" pressed nothing, though "Show numbers" and a number
     /// pressed both, and dictation in Notes wrote both phrases right. "Pick
-    /// the peaches" failed by name too, for a reason not found. The words on
-    /// screen stay the control's first name (`voiceControlNames(_:)`); this
-    /// one comes after them.
+    /// the peaches" failed by name too, for a reason not found.
+    ///
+    /// **First, for a name with "to" in it.** "Show names" prints a short form
+    /// of a control's first name only: with these second, How to play showed
+    /// "How to" and the back arrow "Back to", the names that fail, while "Tap
+    /// Rules" worked (Antoine's phone, 12 December 2026, Peach Dev from
+    /// `07948f2`). Pick the peaches keeps its words first and Start after
+    /// them. See `VoiceControlNames.names(shown:spoken:short:)`.
     ///
     /// **One word each,** none a word Voice Control drops or a command of its
     /// own. Antoine chose Title, Basket, Today, Rules and Start; Basket for On
     /// to the basket, and a rarity's name for a card's way back to its list,
-    /// follow them. "Show names" will likely print these over the controls:
-    /// by iOS 26.5's code it prints the shortest name no other control on the
-    /// screen shares, which is why How to play showed "How to". Each is held
-    /// to its control, and to being the only one on its screen, by
+    /// follow them. Each is held to its control, to coming first when it
+    /// should, and to being the only one on its screen, by
     /// `VoiceControlShortNames`.
     static func voiceControlShortName(for shown: String) -> String? {
         switch shown {

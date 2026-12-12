@@ -44,6 +44,44 @@ struct VoiceControlNamesTests {
                 == ["Picked so far: t e"])
     }
 
+    // MARK: - A word for a name with "to" in it
+
+    /// The words the app gives, as `Vocabulary.voiceControlShortName(for:)`.
+    private static let words = ["How to play": "Rules", "Back to the basket": "Basket",
+                                "Pick the peaches": "Start"]
+
+    @Test("a name with \"to\" in it is known first by its word, so Show names prints that")
+    func wordFirstForTo() {
+        #expect(VoiceControlNames.names(shown: ["How to play"], spoken: "How to play",
+                                        short: { Self.words[$0] })
+                == ["Rules", "How to play"])
+        #expect(VoiceControlNames.names(shown: ["Back to the basket"],
+                                        spoken: "Back to the basket, Peachy Keen Supreme",
+                                        short: { Self.words[$0] })
+                == ["Basket", "Back to the basket", "Back to the basket, Peachy Keen Supreme"])
+    }
+
+    @Test("a name without \"to\" keeps its words first, and its word after them")
+    func wordLastWithoutTo() {
+        #expect(VoiceControlNames.names(shown: ["Pick the peaches"], spoken: "Pick the peaches",
+                                        short: { Self.words[$0] })
+                == ["Pick the peaches", "Start"])
+        #expect(VoiceControlNames.names(shown: ["Share"], spoken: "Share your result",
+                                        short: { Self.words[$0] })
+                == ["Share", "Share your result"])
+    }
+
+    @Test("\"to\" counts as a word only: not inside another, whatever its case")
+    func toIsAWord() {
+        #expect(VoiceControlNames.hasTo("Back to today"))
+        #expect(VoiceControlNames.hasTo("On To the basket"))
+        #expect(VoiceControlNames.hasTo("Back to Uncommon"))
+        #expect(!VoiceControlNames.hasTo("Today"))
+        #expect(!VoiceControlNames.hasTo("Tomato stone"))
+        #expect(!VoiceControlNames.hasTo("Into the basket"))
+        #expect(!VoiceControlNames.hasTo("Pick the peaches"))
+    }
+
     // MARK: - The controls
 
     /// A control the check named: the file it's in, a piece of its spoken name
