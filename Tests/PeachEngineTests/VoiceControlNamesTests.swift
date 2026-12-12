@@ -120,7 +120,7 @@ struct VoiceControlNamesTests {
                 spoken: "Vocabulary.reminderTimeSpoken", shown: "shown: Vocabulary.reminderTime"),
     ]
 
-    @Test("each control gets its words on screen as Voice Control's first name",
+    @Test("each control is given its words on screen through spokenName",
           arguments: controls)
     func named(_ control: Control) throws {
         let text = try #require(Self.source(control.file), "no \(control.file)")
