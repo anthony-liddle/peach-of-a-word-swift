@@ -51,6 +51,10 @@ struct PeachMinimalApp: App {
                 // the game. See `CostumeGallery`.
                 if UserDefaults.standard.bool(forKey: "costumeGallery") {
                     CostumeGallery()
+                } else if UserDefaults.standard.bool(forKey: "textSizeDrop") {
+                    // `-textSizeDrop 1`: the text size drops while the game is
+                    // open. See `TextSizeDrop`.
+                    ContentView().modifier(TextSizeDrop())
                 } else {
                     ContentView()
                 }
@@ -64,3 +68,28 @@ struct PeachMinimalApp: App {
         }
     }
 }
+
+#if DEBUG
+/// `-textSizeDrop 1`: SwiftUI's text size drops to Large when the app comes
+/// back from the Home Screen, and UIKit's stays where the launch put it.
+///
+/// A stand-in for the phone's text size going down while the game is open,
+/// which a test can't do. The structure is the same before and after the drop,
+/// so nothing is redrawn for being new: only what follows the text size
+/// changes. See `DedicationFollowsTheTextSize`.
+private struct TextSizeDrop: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var launched
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var wentAway = false
+    @State private var dropped = false
+
+    func body(content: Content) -> some View {
+        content
+            .dynamicTypeSize(dropped ? .large : launched)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { wentAway = true }
+                if phase == .active, wentAway { dropped = true }
+            }
+    }
+}
+#endif

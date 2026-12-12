@@ -42,8 +42,11 @@
 # - `LeaveAReview`: none yet. 15.5 seconds on a desk's iPhone 17 Pro, scaled
 #   by the same 1.47, and placed on shard 4 by `balance`'s cost with every
 #   other class left where it was.
+# - `DedicationFollowsTheTextSize`: none yet. 11.5 seconds on a desk's
+#   iPhone 16, scaled by the same 1.47, and placed on shard 2 by `balance`'s
+#   cost with every other class left where it was.
 #
-# **On these, the shards' tests come to 36.7, 36.3, 36.5 and 36.6 minutes,**
+# **On these, the shards' tests come to 36.7, 36.6, 36.5 and 36.6 minutes,**
 # and each job spends about 11 more booting and warming up. A slow day runs
 # longer: #170's shard 4 took 59.2 minutes, and `main`'s shard 2 took 56.6 on
 # its merge, so the shard jobs may run 75 (`test.yml`). Five shards would mean
@@ -90,6 +93,7 @@
 2        TodayIsTheLocalDate                15
 2        SoundWithTheRingerOff              8
 2        ShareFromTheCards                  40
+2        DedicationFollowsTheTextSize       17
 2        PeachRushAtEverySize               91
 2        HiddenFromVoiceOver                67
 2        RankChangeHoldsTheBoard            712
