@@ -11,9 +11,14 @@ extension View {
     /// nothing, for a control that only sometimes shows words of its own.
     /// `VoiceControlNamesTests` holds the controls the labels check named to
     /// calling this.
+    ///
+    /// Then `Vocabulary.voiceControlShortName(for:)`'s word for any of `shown`
+    /// that has one: the title's button says "Back to the basket" once the
+    /// basket is full, and both its names have "to" in them.
     func spokenName(_ spoken: String, shown: String...) -> some View {
         accessibilityLabel(spoken)
-            .accessibilityInputLabels(VoiceControlNames.names(shown: shown, spoken: spoken))
+            .accessibilityInputLabels(VoiceControlNames.names(shown: shown, spoken: spoken)
+                                      + shown.compactMap(Vocabulary.voiceControlShortName(for:)))
     }
 
     /// Voice Control's names for a control named by `shown`: those words,
