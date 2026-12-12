@@ -70,9 +70,14 @@ struct ShippedDefinitionsTests {
     /// **24,573 to 24,568 at v1.11.2, by the five rows of the hate words it
     /// denied:** `heil`, `heiled`, `heils`, `nazi` and `nazis`. No other gloss
     /// moved.
-    @Test("has the row count orchard v1.11.2 publishes")
+    ///
+    /// **Unmoved at v1.11.3**, which denied words that had no gloss.
+    ///
+    /// **24,568 to 24,569 at v1.11.4, by `masc` and nothing else**, added by
+    /// hand with a card written for it, as `tulpa` was.
+    @Test("has the row count orchard v1.11.4 publishes")
     func rowCount() {
-        #expect(readDefinitions().count == 24_568)
+        #expect(readDefinitions().count == 24_569)
     }
 
     /// Every crown has a gloss row.

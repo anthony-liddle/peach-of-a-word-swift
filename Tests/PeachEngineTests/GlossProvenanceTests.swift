@@ -86,9 +86,12 @@ struct ShippedGlossProvenanceTests {
     /// **40 at orchard v1.8.0**: fagot and sulla, whose shipped glosses had
     /// been a denied spelling and a slur sense, were given curated rows
     /// carrying only their ordinary sense.
-    @Test("names the 40 words whose gloss is this project's own")
-    func namesTheForty() {
-        #expect(readGlossProvenance().count == 40)
+    ///
+    /// **41 at orchard v1.11.4**: masc, added by hand with a card written for
+    /// it (`WordAddedByHandTests`).
+    @Test("names the 41 words whose gloss is this project's own")
+    func namesTheFortyOne() {
+        #expect(readGlossProvenance().count == 41)
     }
 
     /// Every named word has to be IN the corpus, or the sidecar is crediting
