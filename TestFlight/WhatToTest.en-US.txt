@@ -1,1 +1,1 @@
-At the bottom of Settings, "Love the game? Leave a review" opens the App Store, ready for you to write one. One more word counts now, too.
+Nothing in the game has changed since the last build. Only one check that runs before each build is different: the one that ends a board and reopens the game now says what the title's button read, if it ever reads wrong.
