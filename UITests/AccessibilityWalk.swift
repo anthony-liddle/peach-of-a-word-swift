@@ -18,6 +18,8 @@ struct AccessibilityWalk {
     /// its spoken label, and the names Voice Control is given for it, which
     /// are the label alone when the app gives none.
     let names: [(label: String, names: [String])]
+    /// How many times the game has told iOS the layout changed.
+    let layoutChanges: Int
 
     init(_ line: String) {
         var fields: [String: String] = [:]
@@ -33,6 +35,7 @@ struct AccessibilityWalk {
             let pair = entry.split(separator: ">", maxSplits: 1).map(String.init)
             return (pair.first ?? "", pair.count == 2 ? pair[1] : "")
         }
+        layoutChanges = Int(fields["layoutChanged"] ?? "") ?? 0
         names = list("names").map { entry in
             let pair = entry.split(separator: ">", maxSplits: 1).map(String.init)
             let label = pair.first ?? ""

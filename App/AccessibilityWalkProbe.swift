@@ -27,6 +27,10 @@ final class AccessibilityWalkProbe {
     private var window: UIWindow?
     private let line = UILabel()
 
+    /// How many times the game has told iOS a screen's layout changed, so
+    /// Voice Control numbers what's there now (`PeachRushResult`).
+    var layoutChanges = 0
+
     func start() {
         guard window == nil,
               let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
@@ -75,6 +79,7 @@ final class AccessibilityWalkProbe {
         line.accessibilityLabel = "headings=\(found.headings.joined(separator: "|"))"
             + " ;shown=\(found.shown.joined(separator: "|"))"
             + " ;names=\(found.names.joined(separator: "|"))"
+            + " ;layoutChanged=\(layoutChanges)"
     }
 
     private struct Found {

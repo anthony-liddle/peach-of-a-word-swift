@@ -1,21 +1,24 @@
 import XCTest
 
-/// A second Voice Control name, without "to", for each control whose name has
-/// "to" in it, and for Pick the peaches.
+/// A one-word Voice Control name, without "to", for each control whose name
+/// has "to" in it, first, and for Pick the peaches, second.
 ///
 /// **Voice Control won't take "to" in a command.** On Antoine's phone on 12
 /// December 2026 (Peach Dev from 507a552), "Tap How to play" and "Tap Back to
 /// today" pressed nothing, though "Show numbers" and a number pressed both,
-/// and dictation in Notes wrote both phrases right. So each such control keeps
-/// its own words as its first name and gets a word after them: "Title",
-/// "Basket", "Today", "Rules", and on a card opened from a rarity's list, the
-/// rarity's name. "Pick the peaches" failed by name too, for a reason not
-/// found, and gets "Start" (`Vocabulary.voiceControlShortName(for:)`).
+/// and dictation in Notes wrote both phrases right. So each such control is
+/// known first by one word: "Title", "Basket", "Today", "Rules", and on a card
+/// opened from a rarity's list, the rarity's name. **First, because "Show
+/// names" prints a short form of a control's first name only** (Antoine's
+/// phone, 12 December, with the word second: How to play showed "How to"),
+/// and a player says what it shows. "Pick the peaches" failed by name too, for
+/// a reason not found, and gets "Start" after its words, which stay first
+/// (`Vocabulary.voiceControlShortName(for:)`).
 ///
-/// **On each screen:** the control is given its words and then its word, in
-/// that order. No control, on the sheet or under it, is left with only names
-/// that have "to" in them. And no other control there has a name starting
-/// with that word, so "Tap Basket" finds one control.
+/// **On each screen:** the control is given its word and its words, the word
+/// first when its words have "to" in them. No control, on the sheet or under
+/// it, has a first name with "to" in it. And no other control there has a
+/// name starting with that word, so "Tap Basket" finds one control.
 ///
 /// The names are asked of the app (`AccessibilityWalk`), since XCUITest can't
 /// see them. That Voice Control hears them is a phone check. Boards are 24
@@ -48,8 +51,9 @@ final class VoiceControlShortNames: XCTestCase {
     }
 
     /// The control labelled `label` is known to Voice Control as `names`,
-    /// `label` and then `short` unless given, and nothing else on the screen
-    /// has a name starting with `short`. Then the screen's own check,
+    /// unless given `short` and then `label` when `label` has "to" in it, and
+    /// `label` and then `short` when it hasn't. Nothing else on the screen has
+    /// a name starting with `short`. Then the screen's own check,
     /// `nothingNeedsTo`.
     private func check(_ walk: AccessibilityWalk, _ label: String, also short: String,
                        names: [String]? = nil,
@@ -57,7 +61,7 @@ final class VoiceControlShortNames: XCTestCase {
         let controls = walk.names.filter { $0.label == label }
         XCTAssertFalse(controls.isEmpty, "\(screen): no \(label)", file: file, line: line)
         for control in controls {
-            XCTAssertEqual(control.names, names ?? [label, short],
+            XCTAssertEqual(control.names, names ?? (hasTo(label) ? [short, label] : [label, short]),
                            "\(screen): Voice Control knows \(label) as \(control.names)",
                            file: file, line: line)
         }
@@ -70,13 +74,13 @@ final class VoiceControlShortNames: XCTestCase {
         nothingNeedsTo(walk, on: screen, file: file, line: line)
     }
 
-    /// No control on the screen, on the sheet or under it, is known only by
-    /// names with "to" in them.
+    /// No control on the screen, on the sheet or under it, has a first name
+    /// with "to" in it, since "Show names" prints a short form of that one.
     private func nothingNeedsTo(_ walk: AccessibilityWalk, on screen: String,
                                 file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertFalse(walk.names.isEmpty, "\(screen): no controls walked", file: file, line: line)
-        for control in walk.names where control.names.allSatisfy(hasTo) {
-            XCTFail("\(screen): \(control.label) is known only as \(control.names), each with \"to\"",
+        for control in walk.names where control.names.first.map(hasTo) ?? true {
+            XCTFail("\(screen): \(control.label) is known first as \(control.names.first ?? ""), with \"to\"",
                     file: file, line: line)
         }
     }
@@ -90,14 +94,14 @@ final class VoiceControlShortNames: XCTestCase {
         app.terminate()
 
         // On a full basket, or a day ended, the title's button says where it
-        // goes: its words first, its spoken name with the day's standing
-        // after them (`spokenName`), then Basket.
+        // goes: Basket, then its words, then its spoken name with the day's
+        // standing (`spokenName`).
         let full = launch(["-showTitle", "1", "-howToPlaySeen", "1", "-seedBoard", "full"])
         let play = full.buttons["TitlePlay"]
         wait(for: play, "the title's button")
         XCTAssertTrue(play.label.hasPrefix("Back to the basket"), "a full basket's title says \(play.label)")
         check(AccessibilityWalk.read(full), play.label, also: "Basket",
-              names: ["Back to the basket", play.label, "Basket"], on: "the title, on a full basket")
+              names: ["Basket", "Back to the basket", play.label], on: "the title, on a full basket")
         full.terminate()
 
         let settings = launch(["-showTitle", "1", "-howToPlaySeen", "1", "-openSettings", "1"])

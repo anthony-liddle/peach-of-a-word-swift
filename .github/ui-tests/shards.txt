@@ -48,8 +48,11 @@
 # - `VoiceControlShortNames`: none yet. 89 seconds on a desk's iPhone 16,
 #   scaled by the same 1.47, and placed on shard 3 by `balance`'s cost with
 #   every other class left where it was.
+# - `RunResultForVoiceControl`: none yet. 16 seconds on a desk's iPhone 16,
+#   scaled by the same 1.47, and placed on shard 4 by `balance`'s cost with
+#   every other class left where it was.
 #
-# **On these, the shards' tests come to 36.7, 36.6, 38.6 and 36.6 minutes,**
+# **On these, the shards' tests come to 36.7, 36.6, 38.6 and 37.0 minutes,**
 # and each job spends about 11 more booting and warming up. A slow day runs
 # longer: #170's shard 4 took 59.2 minutes, and `main`'s shard 2 took 56.6 on
 # its merge, so the shard jobs may run 75 (`test.yml`). Five shards would mean
@@ -140,3 +143,4 @@
 4        LargeContentOnTheDays              28
 4        RotorHeadings                      80
 4        LeaveAReview                       23
+4        RunResultForVoiceControl           24
