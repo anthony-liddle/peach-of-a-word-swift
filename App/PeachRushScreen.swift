@@ -468,7 +468,7 @@ struct PeachRushResult: View {
                             .foregroundStyle(Cute.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(word)
-                            .font(CuteFont.bodyOblique(22, weight: "SemiBold", relativeTo: .title2))
+                            .font(CuteFont.bodyOblique(22, weight: "SemiBold", relativeTo: .title2, at: dynamicTypeSize))
                             .foregroundStyle(Cute.crownDeep)
                     }
                     if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }

@@ -77,6 +77,9 @@ struct FlowLayout: Layout {
 
 /// One found word: its mark, the word, and what it was worth.
 struct WordChip: View {
+    /// Read so the slanted face is sized, and redrawn, with the text size
+    /// (`CuteFont.bodyOblique`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.peachCostume) private var costume
     let found: FoundWord
     /// The glint's count when this chip is a new Mythic find's, so its gem
@@ -178,7 +181,7 @@ struct WordChip: View {
             // `WordCategory.textTint`.
             Text(found.word)
                 .font(found.category == .source
-                      ? CuteFont.bodyOblique(17, weight: "SemiBold", relativeTo: .body)
+                      ? CuteFont.bodyOblique(17, weight: "SemiBold", relativeTo: .body, at: dynamicTypeSize)
                       : CuteFont.body(17, relativeTo: .body))
                 .foregroundStyle(found.category.textTint)
             if found.category.isOffPage {
@@ -222,6 +225,9 @@ struct WordChip: View {
 }
 
 struct FoundListView: View {
+    /// Read so the slanted face is sized, and redrawn, with the text size
+    /// (`CuteFont.bodyOblique`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let puzzle: Puzzle
     let found: [String]
     let standing: TierStanding
@@ -582,7 +588,7 @@ struct FoundListView: View {
                 // Obliqued rather than italicised, matching the web's
                 // `.found__rung-note`. See `CuteFont.bodyOblique`.
                 Text("also found")
-                    .font(CuteFont.bodyOblique(12, relativeTo: .caption1))
+                    .font(CuteFont.bodyOblique(12, relativeTo: .caption1, at: dynamicTypeSize))
                     .foregroundStyle(Cute.inkFaint)
                     .padding(.top, 2)
             }

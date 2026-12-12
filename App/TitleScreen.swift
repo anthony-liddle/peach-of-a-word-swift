@@ -323,8 +323,11 @@ struct TitleTop: View {
 /// `minimumScaleFactor` is not carried over, since a name drawn smaller than
 /// the size asked for passes a truncation check and fails a reader.
 struct TitleWordmark: View {
+    /// Read so the slanted face is sized, and redrawn, with the text size
+    /// (`CuteFont.displayOblique`).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var body: some View {
-        (Text("Peach").font(CuteFont.displayOblique(30, relativeTo: .largeTitle))
+        (Text("Peach").font(CuteFont.displayOblique(30, relativeTo: .largeTitle, at: dynamicTypeSize))
             .foregroundColor(Cute.accent)
          + Text(" of a Word").font(CuteFont.display(30, relativeTo: .largeTitle))
             .foregroundColor(Cute.ink))
