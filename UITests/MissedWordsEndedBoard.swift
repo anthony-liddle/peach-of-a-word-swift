@@ -102,7 +102,19 @@ final class MissedWordsEndedBoard: XCTestCase {
         let title = MissedBoard.launch([], reset: false, title: true)
         let play = title.buttons["TitlePlay"]
         XCTAssertTrue(play.waitForExistence(timeout: 60), "no title")
-        XCTAssertTrue(play.label.hasPrefix("Back to the basket"), "the title's button doesn't say where it goes")
+        // The label is read once, as soon as the button is there, and again
+        // five seconds on, so a failure tells an end lost across the kill
+        // (wrong both times) from a label read before it settled (right the
+        // second time). CI failed here once, on #174, saying neither. The
+        // button's words are the game's own: no board's letters or words.
+        let first = play.label
+        let settles = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH %@", "Back to the basket"), object: play)
+        let settled = XCTWaiter.wait(for: [settles], timeout: 5) == .completed
+        XCTAssertTrue(first.hasPrefix("Back to the basket"),
+                      "the title's button said \"\(first)\" at first, and "
+                      + (settled ? "said where it goes within 5 seconds"
+                                 : "\"\(play.label)\" 5 seconds later"))
         XCTAssertEqual(title.descendants(matching: .any)["TitlePeach"].label, grown,
                        "the end grew the title's peach")
     }
