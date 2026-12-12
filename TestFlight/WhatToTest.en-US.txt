@@ -1,1 +1,1 @@
-With VoiceOver, Peach rush's result now starts at its top, and swiping right from "Time's up" goes through the run's words to On to the basket, Share and Done.
+Nothing in the game has changed since the last build. Only one check that runs before each build is different: the one that ends a board and reopens the game now says what the title's button read, if it ever reads wrong.
