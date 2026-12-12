@@ -47,15 +47,17 @@ final class VoiceControlShortNames: XCTestCase {
         name.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }.first.map(String.init) ?? ""
     }
 
-    /// The control labelled `label` is known to Voice Control as `label`, then
-    /// `short`, and nothing else on the screen has a name starting with
-    /// `short`. Then the screen's own check, `nothingNeedsTo`.
+    /// The control labelled `label` is known to Voice Control as `names`,
+    /// `label` and then `short` unless given, and nothing else on the screen
+    /// has a name starting with `short`. Then the screen's own check,
+    /// `nothingNeedsTo`.
     private func check(_ walk: AccessibilityWalk, _ label: String, also short: String,
+                       names: [String]? = nil,
                        on screen: String, file: StaticString = #filePath, line: UInt = #line) {
         let controls = walk.names.filter { $0.label == label }
         XCTAssertFalse(controls.isEmpty, "\(screen): no \(label)", file: file, line: line)
         for control in controls {
-            XCTAssertEqual(control.names, [label, short],
+            XCTAssertEqual(control.names, names ?? [label, short],
                            "\(screen): Voice Control knows \(label) as \(control.names)",
                            file: file, line: line)
         }
@@ -86,6 +88,17 @@ final class VoiceControlShortNames: XCTestCase {
         wait(for: app.buttons["TitleHowToPlay"], "How to play on the title")
         check(AccessibilityWalk.read(app), "How to play", also: "Rules", on: "the title")
         app.terminate()
+
+        // On a full basket, or a day ended, the title's button says where it
+        // goes: its words first, its spoken name with the day's standing
+        // after them (`spokenName`), then Basket.
+        let full = launch(["-showTitle", "1", "-howToPlaySeen", "1", "-seedBoard", "full"])
+        let play = full.buttons["TitlePlay"]
+        wait(for: play, "the title's button")
+        XCTAssertTrue(play.label.hasPrefix("Back to the basket"), "a full basket's title says \(play.label)")
+        check(AccessibilityWalk.read(full), play.label, also: "Basket",
+              names: ["Back to the basket", play.label, "Basket"], on: "the title, on a full basket")
+        full.terminate()
 
         let settings = launch(["-showTitle", "1", "-howToPlaySeen", "1", "-openSettings", "1"])
         wait(for: settings.buttons["SheetClose"], "Settings")
