@@ -94,10 +94,21 @@ enum MissedBoard {
     }
 
     /// The question, opened from the button.
+    ///
+    /// **Once more if the question doesn't come, and on the record when it
+    /// doesn't.** On 12 December 2026 a tap here, at the largest size, asked
+    /// nothing on CI's shard 3, in #178's run and in #150's, and each rerun
+    /// passed: iOS never acted on the tap. A button that never asks still
+    /// fails, below, after the second. See `SecondTap`.
     static func ask(_ app: XCUIApplication) -> XCUIElement {
         scroll(to: endButton(app), in: app)
         endButton(app).tap()
         let ask = app.alerts.firstMatch
+        if !ask.waitForExistence(timeout: 5) {
+            SecondTap.record("Shake the tree asked nothing, so it was tapped again")
+            scroll(to: endButton(app), in: app)
+            endButton(app).tap()
+        }
         XCTAssertTrue(ask.waitForExistence(timeout: 5), "the button didn't ask first")
         return ask
     }
