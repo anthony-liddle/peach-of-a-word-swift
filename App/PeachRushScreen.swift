@@ -434,6 +434,14 @@ struct PeachRushResult: View {
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
         }
+        // **VoiceOver meets the result first, then the way on** (Antoine's
+        // last VoiceOver sitting for 1.5, 12 December 2026). The buttons are
+        // pinned under the result, and the pinned inset came first in
+        // VoiceOver's order: On to the basket, Share and Done, then the
+        // result's name and "Time's up", so swiping right from "Time's up"
+        // ended at the last find. The result sorted ahead of the buttons, in
+        // one container with them, puts them last. `RunResultForVoiceOver`.
+        .accessibilitySortPriority(1)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
                 PeachRushButton(title: Vocabulary.runToBasket, identifier: "RunToBasket", action: onBasket)
@@ -460,6 +468,7 @@ struct PeachRushResult: View {
             .padding(.vertical, 10)
             .background(Cute.pageFoot.ignoresSafeArea(edges: .bottom))
         }
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder private var stats: some View {

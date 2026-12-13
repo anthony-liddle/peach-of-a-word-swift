@@ -1,1 +1,1 @@
-With Voice Control, buttons with "to" in their names now go by one word, and Show names shows it: "Tap Title", "Tap Basket", "Tap Today" and "Tap Rules". Peach rush's result now gets its own numbers when the clock runs out, and the slanted line at the foot of the basket now follows the text size down without quitting the game.
+With VoiceOver, Peach rush's result now starts at its top, and swiping right from "Time's up" goes through the run's words to On to the basket, Share and Done.

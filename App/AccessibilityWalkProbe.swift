@@ -3,8 +3,9 @@ import SwiftUI
 import UIKit
 
 /// `-exposeAccessibilityWalk 1`: what VoiceOver's headings rotor, the Large
-/// Content Viewer and Voice Control get on the screen showing, read twice a
-/// second into a line a test reads.
+/// Content Viewer and Voice Control get on the screen showing, and the order
+/// VoiceOver meets its elements in, read twice a second into a line a test
+/// reads.
 ///
 /// **XCUITest can't see any of them.** Its tree has no heading trait, nothing
 /// in it says what a long press at an accessibility text size would show, and
@@ -80,6 +81,7 @@ final class AccessibilityWalkProbe {
             + " ;shown=\(found.shown.joined(separator: "|"))"
             + " ;names=\(found.names.joined(separator: "|"))"
             + " ;layoutChanged=\(layoutChanges)"
+            + " ;order=\(found.order.joined(separator: "|"))"
     }
 
     private struct Found {
@@ -92,6 +94,9 @@ final class AccessibilityWalkProbe {
         /// labels Voice Control is given for it, in order. None when the app
         /// gives none, and Voice Control makes its names from the label.
         var names: [String] = []
+        /// Every element's spoken label, in the order VoiceOver meets them,
+        /// so a test can hold where a screen's way on comes.
+        var order: [String] = []
     }
 
     private static func interactions(in view: UIView, into list: inout [UILargeContentViewerInteraction]) {
@@ -118,6 +123,7 @@ final class AccessibilityWalkProbe {
 
     private static func visit(_ element: NSObject, in window: UIWindow, into found: inout Found) {
         let label = element.accessibilityLabel ?? ""
+        found.order.append(label)
         if element.accessibilityTraits.contains(.header) { found.headings.append(label) }
         // The frame is in screen coordinates; the window's are the same for a
         // window that fills the screen, as the game's does.

@@ -2,8 +2,9 @@ import XCTest
 
 /// What `-exposeAccessibilityWalk 1` reads on the screen showing: the headings
 /// VoiceOver's rotor would list, in its order, what a long press on each
-/// element would show in the Large Content Viewer, as `label>title`, and the
-/// names Voice Control is given for each control.
+/// element would show in the Large Content Viewer, as `label>title`, the
+/// names Voice Control is given for each control, and every element in the
+/// order VoiceOver meets them.
 ///
 /// XCUITest can't see any of them: its tree has no heading trait, nothing in it
 /// says what the viewer shows, and it has no input labels. The app walks its
@@ -20,6 +21,8 @@ struct AccessibilityWalk {
     let names: [(label: String, names: [String])]
     /// How many times the game has told iOS the layout changed.
     let layoutChanges: Int
+    /// Every element's spoken label, in the order VoiceOver meets them.
+    let order: [String]
 
     init(_ line: String) {
         var fields: [String: String] = [:]
@@ -36,6 +39,7 @@ struct AccessibilityWalk {
             return (pair.first ?? "", pair.count == 2 ? pair[1] : "")
         }
         layoutChanges = Int(fields["layoutChanged"] ?? "") ?? 0
+        order = list("order")
         names = list("names").map { entry in
             let pair = entry.split(separator: ">", maxSplits: 1).map(String.init)
             let label = pair.first ?? ""
