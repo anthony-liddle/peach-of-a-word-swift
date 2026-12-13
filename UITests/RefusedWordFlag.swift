@@ -303,4 +303,51 @@ final class RefusedWordFlag: XCTestCase {
         XCTAssertEqual(walk.shown.first { $0.label == Self.suggest }?.title, Self.suggest,
                        "a long press on the flag shows nothing large")
     }
+
+    // MARK: - VoiceOver itself, on iOS 27
+
+    #if compiler(>=6.4)
+    override func tearDown() {
+        if #available(iOS 27.0, *) {
+            MainActor.assumeIsolated {
+                let vo = XCUIDevice.shared.voiceOverService
+                if vo.isEnabled { try? vo.disable() }
+            }
+        }
+    }
+    #endif
+
+    /// **VoiceOver meets the flag straight after the refusal.** The walk is
+    /// CI's stand-in for VoiceOver's order, and VoiceOver put an overlay's
+    /// control first until the well and its flag were made a container, so
+    /// this asks VoiceOver itself: on the refusal, one swipe right is
+    /// "Suggest this word".
+    ///
+    /// **Only with iOS 27,** whose `XCUIVoiceOverService` turns VoiceOver on
+    /// in the simulator, as `VoiceOverStartsAtTheTop`. CI skips it. Launched
+    /// without the well's probe or the announcements' list, which VoiceOver
+    /// would read too, and nothing it says is printed.
+    @MainActor
+    func testVoiceOverMeetsTheFlagAfterTheRefusal() throws {
+        #if compiler(>=6.4)
+        guard #available(iOS 27.0, *) else { throw XCTSkip("XCUIVoiceOverService needs iOS 27") }
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetProgress", "1", "-howToPlaySeen", "1",
+                               "-dayOffset", MarkInTheWell.octoberTwentyFourth, "-tapWords", Self.refused]
+        app.launch()
+        XCTAssertTrue(app.buttons["SuggestFlag"].waitForExistence(timeout: 30), "no flag on the refusal")
+        let vo = XCUIDevice.shared.voiceOverService
+        try vo.enable()
+        sleep(2)
+        well(app).tap()
+        sleep(1)
+        let on = try vo.currentSpeech().utterance.lowercased()
+        XCTAssertTrue(on.hasPrefix(Self.refusal.lowercased().dropLast()), "VoiceOver isn't on the refusal")
+        let next = try vo.moveForward().utterance.lowercased()
+        XCTAssertTrue(next.hasPrefix(Self.suggest.lowercased()), "one swipe right from the refusal isn't the flag")
+        try vo.disable()
+        #else
+        throw XCTSkip("XCUIVoiceOverService needs Xcode 27's SDK")
+        #endif
+    }
 }
