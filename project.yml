@@ -282,9 +282,10 @@ targets:
   # time. That works under the simulator, which shares the build machine's
   # filesystem, and would not on a device. These never run on a device.
   #
-  # **Three app files are compiled in, and they touch UIKit:** `App/Feel.swift`,
-  # `App/Announcer.swift` and `App/SpeechLog.swift`, for `Tests/AppTests`. With
-  # no host the bundle can't reach the app's code, so each file is built a
+  # **Six app files are compiled in,** for `Tests/AppTests`: `App/Feel.swift`,
+  # `App/Announcer.swift` and `App/SpeechLog.swift`, which touch UIKit, and the
+  # flag's `App/Copy.swift`, `App/FlagCopy.swift` and `App/FlagServer.swift`.
+  # With no host the bundle can't reach the app's code, so each file is built a
   # second time here. Feel's tests stand in for the haptics hardware a
   # simulator doesn't have, and the announcer's for VoiceOver, which a
   # simulator doesn't have either.
@@ -302,6 +303,9 @@ targets:
       - path: App/Feel.swift
       - path: App/Announcer.swift
       - path: App/SpeechLog.swift
+      - path: App/Copy.swift
+      - path: App/FlagCopy.swift
+      - path: App/FlagServer.swift
       # The three things the suite reads off disk, carried in the bundle.
       #
       # `swift test` runs from the source tree and finds them there. Xcode
