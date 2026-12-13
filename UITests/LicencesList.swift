@@ -26,9 +26,34 @@ final class LicencesList: XCTestCase {
         return app
     }
 
+    /// The text that starts with `line`.
+    private func text(_ app: XCUIApplication, _ line: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", line)).firstMatch
+    }
+
     private func pageHas(_ app: XCUIApplication, _ line: String) -> Bool {
-        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", line))
-            .firstMatch.waitForExistence(timeout: 10)
+        text(app, line).waitForExistence(timeout: 10)
+    }
+
+    /// Opens an entry's page from its row, and says whether `shown` came.
+    ///
+    /// **Once more if the page doesn't come, and on the record when it
+    /// doesn't.** Twice a tap on Soundscape's row opened nothing: in a local
+    /// run on 12 December 2026, and on 13 December on CI's shard 3, in #179's
+    /// run, whose result bundle shows the row still on the list, whole and in
+    /// reach, after the wait. Each rerun passed: iOS never acted on the tap.
+    /// Every row here is the same link, so each gets the second tap. A row
+    /// that never opens its page still fails, after the second. See
+    /// `SecondTap`.
+    private func open(_ app: XCUIApplication, _ id: String, showing shown: XCUIElement) -> Bool {
+        let row = app.buttons["Licence-\(id)"]
+        row.tap()
+        if shown.waitForExistence(timeout: 10) { return true }
+        // Only a row still there and in reach was left untapped.
+        guard row.exists, row.isHittable else { return shown.exists }
+        SecondTap.record("Licences' \(id) row opened nothing, so it was tapped again")
+        row.tap()
+        return shown.waitForExistence(timeout: 10)
     }
 
     func testTheListFitsOneScreenAndEachEntryOpensItsText() {
@@ -39,8 +64,10 @@ final class LicencesList: XCTestCase {
             XCTAssertTrue(row.isHittable, "\(entry.id) is not on the list's first screen")
         }
         for entry in entries {
-            app.buttons["Licence-\(entry.id)"].tap()
-            for line in entry.lines {
+            let first = entry.lines[0]
+            XCTAssertTrue(open(app, entry.id, showing: text(app, first)),
+                          "\(entry.id)'s page does not show \"\(first)\"")
+            for line in entry.lines.dropFirst() {
                 XCTAssertTrue(pageHas(app, line), "\(entry.id)'s page does not show \"\(line)\"")
             }
             app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -52,15 +79,12 @@ final class LicencesList: XCTestCase {
     /// Soundscape's page leads on to the notices of the code it adapts.
     func testSoundscapesPageLeadsToTheNotices() {
         let app = licences()
-        let row = app.buttons["Licence-soundscape"]
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-        row.tap()
+        XCTAssertTrue(app.buttons["Licence-soundscape"].waitForExistence(timeout: 30))
         let notices = app.buttons["Licence-soundscape-notices"]
-        XCTAssertTrue(notices.waitForExistence(timeout: 10), "Soundscape's page has no way to the notices")
+        XCTAssertTrue(open(app, "soundscape", showing: notices), "Soundscape's page has no way to the notices")
         var swipes = 0
         while !notices.isHittable && swipes < 10 { app.swipeUp(); swipes += 1 }
-        notices.tap()
-        XCTAssertTrue(pageHas(app, "Soundscape is MIT licensed: see LICENSE."),
+        XCTAssertTrue(open(app, "soundscape-notices", showing: text(app, "Soundscape is MIT licensed: see LICENSE.")),
                       "the notices' page does not show them")
     }
 }
