@@ -108,4 +108,13 @@ enum FlagCopy {
     static let listNote = "Flags send right away, or once you're back online. "
         + "You can take one back for 60 days."
     static let full = "\(FlagStore.maxWaiting) flags are waiting to send. They'll go once you're online."
+
+    // MARK: The refused word (stubs, so FlagCopyTests fails until they're written)
+
+    static let suggestLabel = ""
+    static func suggestQuestion(_ word: String) -> String { "" }
+    static let suggestCancel = ""
+    static let suggestSend = ""
+    static func suggestedLine(sent: Bool) -> String { "" }
+    static func suggestedSpoken(sent: Bool) -> String { "" }
 }
