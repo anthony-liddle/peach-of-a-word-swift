@@ -1,1 +1,1 @@
-Each word's card now has a flag at the bottom, for a word, a definition or a grade that looks wrong. Flags send right away, so flag anything you spot.
+Each word's card now has a flag at the bottom, for a word, a definition or a grade that looks wrong: it sends the word, its day and your reason, and nothing about you. To take one back, open Your flags in Settings.
