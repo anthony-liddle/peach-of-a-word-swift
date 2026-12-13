@@ -138,6 +138,9 @@ struct FlagControl: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(FlagCopy.flagLabel)
                     .accessibilityHint(FlagCopy.flagHint)
+                    // The glyph stops at 44 points, so a long press shows
+                    // the flag's name large (fix 14).
+                    .accessibilityShowsLargeContentViewer { Text(FlagCopy.flagLabel) }
                     .accessibilityIdentifier("CardFlag")
                     .accessibilityFocused($focus, equals: .flag)
                 }
@@ -166,7 +169,7 @@ struct FlagControl: View {
     private func made(_ reason: FlagReason, store: FlagStore, day: String) async {
         _ = await store.flag(word: word, reason: reason, day: day)
         let flag = store.list.first { $0.word == word && $0.reason == reason }
-        AccessibilityNotification.Announcement(FlagCopy.spoken(sent: flag?.state == .sent)).post()
+        WordFlags.say(FlagCopy.spoken(sent: flag?.state == .sent))
         let left = flagGroups(card: card, grade: grade,
                               flagged: Set(store.list.filter { $0.word == word }.map(\.reason)))
         focus = left.isEmpty || store.isFull ? .link : .flag

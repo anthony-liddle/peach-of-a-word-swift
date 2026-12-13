@@ -129,6 +129,11 @@ enum WordFlags {
     )
     private static var started = false
 
+    /// How a flag's line reaches VoiceOver: through the game's one announcer,
+    /// at high priority, as every line the game says (fix 17). Set when the
+    /// game's view appears, as `Reminder.shared.say` is.
+    @MainActor static var say: (String) -> Void = { _ in }
+
     /// Once a process, after `-resetProgress` has cleared the list.
     static func start() {
         guard !started else { return }

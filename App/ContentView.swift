@@ -735,6 +735,7 @@ struct ContentView: View {
             // Here, not in `init`, so it's the model `State` keeps: `init`
             // can run again and build one that's thrown away.
             Reminder.shared.say = { [model] in model.say($0) }
+            WordFlags.say = { [model] in model.say($0) }
             if Reminder.shared.titleRequested { answerReminder() }
             // Flags waiting from before go now, and whenever the network comes back.
             WordFlags.start()
