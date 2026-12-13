@@ -105,8 +105,8 @@ final class FlagForAssistiveTech: XCTestCase {
     ///
     /// **Its own elements, from its title on.** With the picker up, the walk
     /// finds no modal presentation in the window, so it reads the board and
-    /// the card under the picker first. Whether VoiceOver reaches them is a
-    /// phone check, in the Submission Kit's 1.6 section.
+    /// the card under the picker first. VoiceOver itself doesn't reach them:
+    /// `testVoiceOverStaysInThePicker` asks it, on iOS 27.
     func testThePickerReadsTopToBottomWithCancelLast() {
         let app = launch(["-exposeAccessibilityWalk", "1"])
         openBasketWordsCard(app)
@@ -186,5 +186,64 @@ final class FlagForAssistiveTech: XCTestCase {
         for control in walk.names where !control.names.isEmpty && control.names.allSatisfy(hasTo) {
             XCTFail("\(screen): a control is known only by names with \"to\" in them", file: file, line: line)
         }
+    }
+
+    // MARK: - VoiceOver itself, on iOS 27
+
+    #if compiler(>=6.4)
+    override func tearDown() {
+        if #available(iOS 27.0, *) {
+            MainActor.assumeIsolated {
+                let vo = XCUIDevice.shared.voiceOverService
+                if vo.isEnabled { try? vo.disable() }
+            }
+        }
+    }
+    #endif
+
+    /// **VoiceOver stays in the picker.** The walk reads the card and the
+    /// board under it too, since it finds no modal presentation in the window
+    /// once the picker is up, so this asks VoiceOver itself: from the
+    /// picker's title, swiping right meets the groups and Cancel, and never
+    /// the card's way out or its flag, and one swipe past Cancel doesn't
+    /// leave the picker.
+    ///
+    /// **Only with iOS 27,** whose `XCUIVoiceOverService` turns VoiceOver on
+    /// in the simulator, as `VoiceOverStartsAtTheTop`. CI skips it. Nothing
+    /// VoiceOver says is printed: the title names the word.
+    @MainActor
+    func testVoiceOverStaysInThePicker() throws {
+        #if compiler(>=6.4)
+        guard #available(iOS 27.0, *) else { throw XCTSkip("XCUIVoiceOverService needs iOS 27") }
+        let app = launch([])
+        openBasketWordsCard(app)
+        cardFlag(app).tap()
+        let title = app.staticTexts["FlagPickerTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the picker did not open")
+        let vo = XCUIDevice.shared.voiceOverService
+        try vo.enable()
+        sleep(2)
+        title.tap()
+        sleep(1)
+        let card = ["Back to the basket", "Flag this word"]
+        let leftThePicker = { (line: String) in card.contains { line.lowercased().hasPrefix($0.lowercased()) } }
+        var heard: [String] = []
+        for _ in 0..<14 {
+            let line = try vo.moveForward().utterance
+            usleep(400_000)
+            heard.append(line)
+            if line.lowercased().hasPrefix("cancel") || leftThePicker(line) { break }
+        }
+        XCTAssertTrue(heard.contains { $0.lowercased().hasPrefix("take it out") },
+                      "VoiceOver didn't meet the first group after the title")
+        XCTAssertTrue(heard.last?.lowercased().hasPrefix("cancel") == true,
+                      "VoiceOver didn't reach Cancel from the title in \(heard.count) swipes")
+        XCTAssertFalse(heard.contains(where: leftThePicker), "VoiceOver left the picker for the card under it")
+        let after = try vo.moveForward().utterance
+        XCTAssertFalse(leftThePicker(after), "one swipe past Cancel went to the card under the picker")
+        try vo.disable()
+        #else
+        throw XCTSkip("XCUIVoiceOverService needs Xcode 27's SDK")
+        #endif
     }
 }
