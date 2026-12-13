@@ -92,15 +92,21 @@ final class RefusedWordFlag: XCTestCase {
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
-    /// Taps the flag, and once more if no popup came: iOS sometimes never acts
-    /// on a tap, as #147 found for the reminder. A second tap can't send
-    /// anything, since the popup ignores a tap outside it.
+    /// Taps the flag's control, and once more if no popup came: iOS sometimes
+    /// never acts on a tap, as #147 found for the reminder. A second tap can't
+    /// send anything, since the popup ignores a tap outside it.
+    ///
+    /// **Brought into reach first.** Where the board scrolls, a word refused
+    /// at launch leaves the page at its top, and on an SE at AX5 the well is
+    /// then under the pinned controls, so a tap there lands on Clear. A player
+    /// who has just picked a word is down at the rack, with the well above it,
+    /// so the whole well is brought up, not only the flag.
     private func tapFlag(_ app: XCUIApplication) {
+        let flag = app.buttons["SuggestFlag"]
         for _ in 0..<2 {
-            guard let t = probe(app).target else { return XCTFail("no flag to tap") }
-            let w = well(app).frame
-            app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: w.minX + t.midX, dy: w.minY + t.midY)).tap()
+            guard flag.exists else { return XCTFail("no flag to tap") }
+            LayoutBudget.bringIntoReach(well(app), in: app)
+            flag.tap()
             if app.alerts.firstMatch.waitForExistence(timeout: 3) { return }
         }
     }
@@ -231,6 +237,7 @@ final class RefusedWordFlag: XCTestCase {
         // Refused at launch, for the reason `refusalStaysPut` gives.
         let app = launch(size: "AccessibilityXXXL", ["-tapWords", Self.refused])
         XCTAssertTrue(lineReads(Self.refusal, app), "the made-up word wasn't refused at launch")
+        LayoutBudget.bringIntoReach(well(app), in: app)
         shoot(app, "AX5-1-refusal-with-flag")
         guard let target = probe(app).target, let glyph = probe(app).glyph else {
             return XCTFail("no flag at AX5")
