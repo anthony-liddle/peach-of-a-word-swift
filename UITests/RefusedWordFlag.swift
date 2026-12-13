@@ -232,7 +232,9 @@ final class RefusedWordFlag: XCTestCase {
     func testTheRefusalStaysPutWithTheFlagAtAX5() { refusalStaysPut(size: "AccessibilityXXXL") }
 
     /// At AX5 the flag is a 44-point target and its glyph is no wider than it:
-    /// Antoine's cap, where the mock drew it 49 points wide.
+    /// Antoine's cap, where the mock drew it 49 points wide. The control that's
+    /// tapped, laid over the glyph outside the well's element, is at least 44
+    /// points each way and over the glyph's centre.
     func testAtAX5TheFlagIsA44PointTargetWithItsGlyphInside() {
         // Refused at launch, for the reason `refusalStaysPut` gives.
         let app = launch(size: "AccessibilityXXXL", ["-tapWords", Self.refused])
@@ -247,6 +249,14 @@ final class RefusedWordFlag: XCTestCase {
         XCTAssertLessThanOrEqual(glyph.width, 44.5, "the glyph is wider than its target")
         let bounds = CGRect(origin: .zero, size: well(app).frame.size)
         XCTAssertTrue(bounds.insetBy(dx: -0.5, dy: -0.5).contains(target), "the flag sticks out of the well")
+        // In the window's points: the glyph's frame is in the well's own, so
+        // it's placed by the well's frame, as November's tap at the glyph was.
+        let control = app.buttons["SuggestFlag"].frame
+        let w = well(app).frame
+        XCTAssertGreaterThanOrEqual(control.width, 43.5, "the flag's control is narrower than 44 points")
+        XCTAssertGreaterThanOrEqual(control.height, 43.5, "the flag's control is shorter than 44 points")
+        XCTAssertTrue(control.contains(CGPoint(x: w.minX + glyph.midX, y: w.minY + glyph.midY)),
+                      "the flag's control isn't over its glyph")
         guard ProcessInfo.processInfo.environment["MATRIX_SHOTS"] != nil else { return }
 
         // Pictures only from here: the popup and the saved line at AX5.
