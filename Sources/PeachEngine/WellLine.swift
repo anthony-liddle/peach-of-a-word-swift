@@ -39,6 +39,15 @@ public struct WellLine: Equatable, Sendable {
         word = nil
     }
 
+    /// A stub: shows and says nothing, so `WellLineTests` fails until the
+    /// line is built.
+    public init(shown: String, spoken: String) {
+        mark = nil
+        self.shown = ""
+        self.spoken = ""
+        word = nil
+    }
+
     /// A find's line, for any find but the source word.
     public init(find word: String, points: Int, rung: Rung) {
         let line = "\(word), \(counted(points, "point"))"
