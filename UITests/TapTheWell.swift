@@ -264,7 +264,8 @@ final class TapTheWell: XCTestCase {
     /// said after Pick word, never the find or the refusal (Antoine, 26
     /// November). High priority "cannot be interrupted once started". The
     /// simulator has no VoiceOver, so this holds what is posted, and the
-    /// phone what is heard.
+    /// phone what is heard. The board's first refusal says where its flag is
+    /// too (`RefusedWordFlag`).
     func testEachOutcomesLineGoesSoPickWordDimmingCantCutItOff() {
         let app = launch(["-exposeSpeech", "1"])
         found("tel", "Mythic", in: app)
@@ -272,7 +273,7 @@ final class TapTheWell: XCTestCase {
         MarkInTheWell.pick("tel", in: app)         // found already
         XCTAssertEqual(PeachRush.speech(app, through: "Already found."),
                        ["high: Mythic find: tel, 5 points.",
-                        "high: Not in the word list.",
+                        "high: Not in the word list. Suggest this word comes right after this line.",
                         "high: Already found."])
     }
 

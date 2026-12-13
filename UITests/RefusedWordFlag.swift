@@ -20,8 +20,11 @@ import XCTest
 /// ("SuggestFlag"), which the walk reads for VoiceOver and Voice Control.
 final class RefusedWordFlag: XCTestCase {
     static let refused = "ytrl"
+    /// The same letters in another order, also not a word.
+    static let otherRefused = "lyrt"
     static let refusal = "Not in the word list."
     static let suggest = "Suggest this word"
+    static let hint = "Suggest this word comes right after this line."
 
     private func launch(size: String = "L", _ extra: [String] = [], reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
@@ -116,6 +119,19 @@ final class RefusedWordFlag: XCTestCase {
     }
 
     private var question: String { "Suggest “\(Self.refused)” for the dictionary?" }
+
+    /// The refusals handed to VoiceOver since launch, in order, from
+    /// `-exposeAnnounced 1`, once there are `count` of them.
+    private func refusalsSaid(_ app: XCUIApplication, count: Int) -> [String] {
+        let deadline = Date().addingTimeInterval(10)
+        var said: [String] = []
+        repeat {
+            said = announced(app).components(separatedBy: " | ").filter { $0.hasPrefix(Self.refusal) }
+            if said.count >= count { break }
+            usleep(200_000)
+        } while Date() < deadline
+        return said
+    }
 
     // MARK: - Where the flag is
 
@@ -295,6 +311,51 @@ final class RefusedWordFlag: XCTestCase {
         XCTAssertFalse(hasFlag(app), "a run's refusal offers the flag")
     }
 
+    // MARK: - Where the flag is, said once a board
+
+    /// **The board's first refusal that offers the flag says where it is**
+    /// (Antoine, 13 December): a VoiceOver player who picks with Pick word
+    /// stays on Pick word, about ten swipes from the flag. The refusals after
+    /// it say "Not in the word list." alone, and the well's own label, which
+    /// VoiceOver reads on the line itself, never changes.
+    func testTheBoardsFirstRefusalSaysWhereTheFlagIsAndTheNextDoesnt() {
+        let app = launch()
+        refuse(app)
+        refuse(app)
+        XCTAssertEqual(refusalsSaid(app, count: 2), ["\(Self.refusal) \(Self.hint)", Self.refusal],
+                       "VoiceOver wasn't told where the flag is once, on the first refusal")
+        XCTAssertEqual(well(app).label, Self.refusal, "the well's own label changed")
+    }
+
+    /// **Only where the flag is offered.** A word this phone has already
+    /// suggested has no flag, so its refusal says nothing of one, and the
+    /// board's one telling waits for a refusal that has the flag. Relaunched
+    /// on the same board, as a player coming back to it.
+    func testARefusalWithNoFlagSaysNothingOfOneAndTheNextWithOneDoes() {
+        var app = launch(["-flagServer", "took"])
+        refuse(app)
+        tapFlag(app)
+        app.alerts.firstMatch.buttons["Suggest"].tap()
+        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "Suggest didn't say sent")
+        app.terminate()
+        app = launch(["-flagServer", "took"], reset: false)
+        refuse(app)
+        XCTAssertFalse(hasFlag(app), "a word already suggested has its flag again")
+        MarkInTheWell.pick(Self.otherRefused, in: app)
+        XCTAssertTrue(lineReads(Self.refusal, app), "the second made-up word wasn't refused as not in the list")
+        XCTAssertTrue(hasFlag(app), "the second made-up word has no flag")
+        XCTAssertEqual(refusalsSaid(app, count: 2), [Self.refusal, "\(Self.refusal) \(Self.hint)"],
+                       "the telling went with a refusal that has no flag")
+    }
+
+    /// **Never in a run,** whose well has no flag.
+    func testARunsRefusalSaysNothingOfAFlag() {
+        let app = launch(["-timedRun", "running", "-timedRunFreeze", "40"])
+        MarkInTheWell.pick(Self.refused, in: app)
+        XCTAssertTrue(lineReads(Self.refusal, app), "the run didn't refuse the made-up word")
+        XCTAssertEqual(refusalsSaid(app, count: 1), [Self.refusal], "a run's refusal told of a flag")
+    }
+
     /// The flag is a control of its own after the well, named "Suggest this
     /// word", so Voice Control can tap it by name and VoiceOver meets it after
     /// the refusal. In this PR's first form it was an action on the well,
@@ -362,6 +423,45 @@ final class RefusedWordFlag: XCTestCase {
         XCTAssertTrue(on.hasPrefix(Self.refusal.lowercased().dropLast()), "VoiceOver isn't on the refusal")
         let next = try vo.moveForward().utterance.lowercased()
         XCTAssertTrue(next.hasPrefix(Self.suggest.lowercased()), "one swipe right from the refusal isn't the flag")
+        try vo.disable()
+        #else
+        throw XCTSkip("XCUIVoiceOverService needs Xcode 27's SDK")
+        #endif
+    }
+
+    /// **VoiceOver hears where the flag is, on Pick word.** The letters and
+    /// Pick word activated through VoiceOver, as a player does: a tap moves
+    /// VoiceOver to each, a double tap activates it. What it says last starts
+    /// with the refusal and then the flag's name: `currentSpeech` cuts every
+    /// utterance at 64 characters, and this line has 68, so the words in full
+    /// are held by the announcements' test above. Only with iOS 27, as the
+    /// test above; nothing it says is printed.
+    @MainActor
+    func testVoiceOverHearsWhereTheFlagIsAfterPickWord() throws {
+        #if compiler(>=6.4)
+        guard #available(iOS 27.0, *) else { throw XCTSkip("XCUIVoiceOverService needs iOS 27") }
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetProgress", "1", "-howToPlaySeen", "1",
+                               "-dayOffset", MarkInTheWell.octoberTwentyFourth]
+        app.launch()
+        // Found whatever its case: with VoiceOver on, iOS 27 gives the
+        // buttons their drawn capitals, "PICK WORD".
+        let pick = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Pick word")).firstMatch
+        XCTAssertTrue(pick.waitForExistence(timeout: 30), "the board never opened")
+        let vo = XCUIDevice.shared.voiceOverService
+        try vo.enable()
+        sleep(2)
+        for letter in Self.refused {
+            let tile = app.buttons.matching(NSPredicate(format: "label == %@", "Letter \(letter)")).firstMatch
+            tile.tap()
+            tile.doubleTap()
+        }
+        pick.tap()
+        pick.doubleTap()
+        sleep(3)
+        let said = try vo.currentSpeech().utterance.lowercased()
+        XCTAssertTrue(said.hasPrefix("\(Self.refusal) \(Self.suggest)".lowercased()),
+                      "VoiceOver didn't hear where the flag is after Pick word")
         try vo.disable()
         #else
         throw XCTSkip("XCUIVoiceOverService needs Xcode 27's SDK")

@@ -114,6 +114,8 @@ enum FlagCopy {
     /// The flag over the well's trailing edge, on "Not in the word list." only.
     static let suggestLabel = "Suggest this word"
 
+    static let suggestHint = ""
+
     /// The popup, the system's alert: it asks first, so only its Suggest
     /// sends anything (Antoine, 21 November).
     static func suggestQuestion(_ word: String) -> String { "Suggest “\(word)” for the dictionary?" }

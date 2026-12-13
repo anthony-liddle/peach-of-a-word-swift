@@ -82,6 +82,14 @@ struct FlagCopyTests {
         #expect(FlagCopy.suggestSend == "Suggest")
     }
 
+    /// What VoiceOver hears after "Not in the word list." on a board's first
+    /// refusal that offers the flag, in Antoine's words (13 December). It
+    /// names the control by its own name, so the two can't drift apart.
+    @Test func tellsVoiceOverWhereTheRefusedWordsFlagIs() {
+        #expect(FlagCopy.suggestHint == "Suggest this word comes right after this line.")
+        #expect(FlagCopy.suggestHint.hasPrefix(FlagCopy.suggestLabel))
+    }
+
     /// One not-sent line for every case a suggestion didn't go, offline or
     /// not: "when you're online" is false with the server busy or switched off
     /// (Antoine, 23 November). The web says the same.
