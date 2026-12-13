@@ -1,1 +1,1 @@
-Nothing in the game has changed since the last build. Only one check that runs before each build is different: the one that ends a board and reopens the game now says what the title's button read, if it ever reads wrong.
+Version 1.6. Nothing new to try in this one: it's the same as 1.5, under the next version number.

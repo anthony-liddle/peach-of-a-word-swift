@@ -88,6 +88,25 @@ App Store Connect will not accept it. Distribution runs through Xcode Cloud,
 which carries its own signing, and that is the only path a build reaches
 TestFlight by.
 
+### The version: 1.6 since 1.5 was approved
+
+**1.5 was submitted on 2026-12-12 as build 1.5 (146), from #177's merge,
+`6f4bfc4`, and approved on 2026-12-DD.** It's on manual release, so Antoine
+releases it, and web #235 puts the review row on the privacy page that day.
+`project.yml` says 1.6 from the approval, and every merge after this reaches
+TestFlight as 1.6.
+
+**This time the version moves at approval, not at release.** Once 1.5 is
+approved, App Store Connect takes no other 1.5 build, so nothing more can ship
+as 1.5. Until then nothing merged to `main`, so a fix App Review asked for
+could have come from `main` as 1.5 with nothing from 1.6 under it.
+
+**1.6 is the flag's version.** #150, the flag on the cards, and #151, the
+refused word's flag, merge after this, in that order, so no build carrying the
+flag is a 1.5 build. The flag no longer waits for the website's to run for a
+week (Antoine, 12 December): TestFlight, with Bea and Antoine, is its first
+real use, and the website's flag stays hidden.
+
 ### The version: 1.5 since 1.4 was released
 
 **1.4 was released on 2026-12-02, as build 1.4 (130),** live at 18:09 UTC by
@@ -105,6 +124,9 @@ is a 1.5 build.
 **This time the version moves after the release,** as it did for 1.1, 1.2 and
 1.3. Nothing for 1.5 merged while 1.4 was in review, so every 1.4 fix could
 ship with nothing from 1.5 under it, and no build was refused in between.
+
+**1.5 was submitted without the flag, and the flag stopped waiting for the
+website's week.** 1.6's section above has it.
 
 ### The version: 1.4 since 1.3 was submitted
 
