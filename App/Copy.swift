@@ -192,6 +192,11 @@ enum Vocabulary {
     /// the list of them.
     static func closeToRung(_ name: String) -> String { "Back to \(name)" }
 
+    /// The three rarities' names, in ladder order, as the found list's rungs
+    /// show them (`FoundSummary.rungs`). Here rather than read off that view,
+    /// so this file builds in the unit bundle, which has no views.
+    static let rarityNames = ["Uncommon", "Rare", "Mythic"]
+
     // MARK: - Voice Control
 
     /// A second name for Voice Control, said as "Tap Basket", for a control
@@ -223,7 +228,7 @@ enum Vocabulary {
         case backToToday: "Today"
         case howToPlayTitle: "Rules"
         case mastheadSubline: "Start"
-        default: FoundSummary.rungs.lazy.map(\.1).first { closeToRung($0) == shown }
+        default: rarityNames.first { closeToRung($0) == shown }
         }
     }
 
