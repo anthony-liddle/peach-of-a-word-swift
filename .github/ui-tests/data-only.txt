@@ -52,6 +52,7 @@ RackAtLargeText               the meter and the first group's header and chip at
 RackScrollTests               the meter and well's height above the rack, against a table of phones
 RankChangeHoldsTheBoard       24 October's board's words, which decide the ranks it reaches and the most points it can show
 RackShape                     the eight tiles of today's source word
+RefusedWordFlag               24 October's rack, from which a made-up word is refused
 RevealButtonReach             the longest and shortest etymology entries
 RungSheetDefinitions          27 October's word, fragment, and its Mythic words' definitions
 ShareFromTheCards             today's source word, and its rank and counts on the crown card; withdraw's entry

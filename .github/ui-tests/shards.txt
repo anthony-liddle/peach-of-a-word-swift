@@ -62,8 +62,10 @@
 #   was: `FlagOnTheCards` on shard 1, `FlagForAssistiveTech` on 2. Its
 #   VoiceOver test is a skip on CI, as `VoiceOverStartsAtTheTop`'s is, and
 #   takes under a minute on a local iOS 27 simulator.
+# - `RefusedWordFlag`: none yet. 170 seconds on a desk's iPhone 17 Pro on 24
+#   November, with 7 of its 11 tests; placed on shard 3 for now.
 #
-# **On these, the shards' tests come to 43.2, 40.3, 38.6 and 37.0 minutes,**
+# **On these, the shards' tests come to 43.2, 40.3, 42.8 and 37.0 minutes,**
 # and each job spends about 11 more booting and warming up. A slow day runs
 # longer: #170's shard 4 took 59.2 minutes, and `main`'s shard 2 took 56.6 on
 # its merge, so the shard jobs may run 75 (`test.yml`). Five shards would mean
@@ -105,6 +107,7 @@
 2        FoundListHeading                   47
 1        FlagOnTheCards                     395
 2        FlagForAssistiveTech               184
+3        RefusedWordFlag                    250
 2        ArchiveKeyLayout                   33
 2        DayRollsOverOnForeground           30
 2        TitleScreenAppears                 32
