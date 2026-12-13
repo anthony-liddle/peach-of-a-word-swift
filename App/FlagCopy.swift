@@ -114,7 +114,11 @@ enum FlagCopy {
     /// The flag over the well's trailing edge, on "Not in the word list." only.
     static let suggestLabel = "Suggest this word"
 
-    static let suggestHint = ""
+    /// What VoiceOver hears after "Not in the word list." on a board's first
+    /// refusal that offers the flag (Antoine, 13 December): a player who picks
+    /// with Pick word stays there, about ten swipes from the flag. It names
+    /// the flag by its control's own name.
+    static let suggestHint = "\(suggestLabel) comes right after this line."
 
     /// The popup, the system's alert: it asks first, so only its Suggest
     /// sends anything (Antoine, 21 November).

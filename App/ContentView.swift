@@ -536,7 +536,7 @@ struct ContentView: View {
         // and the line was lost, on the board and in a run, until 1.4.
         .onChange(of: model.feedbackSeq) {
             guard let line = model.feedback.line else { return }
-            model.say(line.spoken)
+            model.say(wellLineSpoken(line))
         }
         // The calendar of past days.
         //
@@ -1283,6 +1283,25 @@ struct ContentView: View {
               !store.list.contains(where: { $0.word == word && $0.reason == .shouldCount })
         else { return nil }
         return { suggesting = word }
+    }
+
+    /// The boards, by day, on which VoiceOver has been told where the refused
+    /// word's flag is since the app opened. See `wellLineSpoken(_:)`.
+    @State private var flagHintBoards: Set<String> = []
+
+    /// What VoiceOver hears for the well's line: the line, and on the board's
+    /// first refusal that offers the flag, where the flag is (Antoine, 13
+    /// December). A player who picks with Pick word stays on Pick word, about
+    /// ten swipes from the flag. Only where the flag is offered, so never in
+    /// a run, whose well has none, nor for a word this phone has already
+    /// suggested. Once a board each time the app opens; the screen and the
+    /// well's own label keep the line alone.
+    private func wellLineSpoken(_ line: WellLine) -> String {
+        guard case .refused = model.feedback, model.run == nil, wellSuggests != nil,
+              let day = model.boardDay, !flagHintBoards.contains(day)
+        else { return line.spoken }
+        flagHintBoards.insert(day)
+        return line.spoken + " " + FlagCopy.suggestHint
     }
 
     /// Only the popup's Suggest makes the flag. The confirmation comes once
