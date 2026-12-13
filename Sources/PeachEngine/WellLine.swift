@@ -39,12 +39,13 @@ public struct WellLine: Equatable, Sendable {
         word = nil
     }
 
-    /// A stub: shows and says nothing, so `WellLineTests` fails until the
-    /// line is built.
+    /// A line that shows one thing and says another, with no mark: a
+    /// suggestion's confirmation, which shows a tick and says its state in
+    /// words, as a flag's is said ("✓ Suggestion sent.", "Suggested. Sent.").
     public init(shown: String, spoken: String) {
         mark = nil
-        self.shown = ""
-        self.spoken = ""
+        self.shown = shown
+        self.spoken = spoken
         word = nil
     }
 
