@@ -21,6 +21,10 @@ final class PrivacyLink: XCTestCase {
 
         let row = app.buttons["SettingsPrivacy"]
         XCTAssertTrue(row.waitForExistence(timeout: 30), "Settings has no privacy row")
+        // The row says what it opens and nothing more: once a flag sends a
+        // word, "Your basket stays on your phone." isn't the whole story, and
+        // the policy behind the row tells it (Antoine, 13 December 2026).
+        XCTAssertEqual(row.label, "Privacy policy", "the privacy row says more than its title")
         row.tap()
 
         let done = app.buttons["Done"]
