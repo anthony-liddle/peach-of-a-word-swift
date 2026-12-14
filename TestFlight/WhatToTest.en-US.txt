@@ -1,1 +1,1 @@
-Two lines are gone: the one in the flag's choices about what a flag sends, and the one under Privacy policy in Settings. The privacy page says what a flag sends.
+Two lines are gone: the one in the flag's choices about what a flag sends, and the one under Privacy policy in Settings.
