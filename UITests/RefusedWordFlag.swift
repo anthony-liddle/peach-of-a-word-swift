@@ -55,6 +55,7 @@ final class RefusedWordFlag: XCTestCase {
         var line: CGRect?
         var target: CGRect?
         var glyph: CGRect?
+        var well: CGRect?
     }
 
     private func probe(_ app: XCUIApplication) -> Probe {
@@ -70,6 +71,7 @@ final class RefusedWordFlag: XCTestCase {
             case "line": p.line = rect
             case "target": p.target = rect
             case "glyph": p.glyph = rect
+            case "well": p.well = rect
             default: break
             }
         }
@@ -271,11 +273,15 @@ final class RefusedWordFlag: XCTestCase {
             let app = launch(size: size, ["-tapWords", word, "-exposeWordBreaks", "1"])
             defer { app.terminate() }
             XCTAssertTrue(lineReads(Self.refusal(of: word), app), "\(what): the made-up word wasn't refused at launch")
-            guard let line = probe(app).line, let target = probe(app).target else {
-                XCTFail("\(what): no line or no flag")
+            let read = probe(app)
+            guard let line = read.line, let target = read.target, let bounds = read.well else {
+                XCTFail("\(what): no line, no flag or no well")
                 continue
             }
-            let width = well(app).frame.width
+            // The well's own width: its XCUITest frame is rounded out to whole
+            // points, a point wider here, which put a centred line half a
+            // point off its middle.
+            let width = bounds.width
             XCTAssertEqual(line.midX, width / 2, accuracy: 0.5, "\(what): the words aren't centred in the well")
             XCTAssertLessThanOrEqual(line.maxX, target.minX + 0.5, "\(what): the words reach the flag")
             XCTAssertGreaterThanOrEqual(line.minX, width - target.minX - 0.5,
@@ -285,9 +291,14 @@ final class RefusedWordFlag: XCTestCase {
                           "\(what): the refusal isn't whole:\(readings)")
             // A picture for the PR, with the whole well in view: on an SE at
             // AX5 the page opens with it under the pinned controls.
-            if ProcessInfo.processInfo.environment["MATRIX_SHOTS"] != nil {
+            if let dir = ProcessInfo.processInfo.environment["MATRIX_SHOTS"] {
                 LayoutBudget.bringIntoReach(well(app), in: app)
-                shoot(app, "well-\(size == "L" ? "L" : "AX5")-\(word.count)")
+                let name = "well-\(size == "L" ? "L" : "AX5")-\(word.count)"
+                shoot(app, name)
+                // Where the well is, in points, so the picture can be cut to it.
+                let f = well(app).frame
+                try? "\(f.minX),\(f.minY),\(f.width),\(f.height)"
+                    .write(toFile: "\(dir)/\(name).frame", atomically: true, encoding: .utf8)
             }
         }
     }
