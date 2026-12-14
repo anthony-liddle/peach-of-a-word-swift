@@ -3,8 +3,8 @@ import PeachEngine
 
 /// The flag's words: the wording pass in "Flagging Words From The Cards", with
 /// Antoine's lines (21, 22 and 23 November), the same as the web's
-/// `src/flags/model.ts`, except that the picker has no line about what a
-/// flag sends since 13 December 2026.
+/// `src/flags/model.ts`. Neither picker has a line about what a flag sends
+/// since 13 December 2026 (web #239).
 ///
 /// **Nothing here names anyone.** The game's own screens never say who reads a
 /// flag; the support page does.
