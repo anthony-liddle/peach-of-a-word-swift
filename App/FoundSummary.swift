@@ -68,9 +68,8 @@ struct FoundSummary: View {
     /// back to one of these lists. `nonisolated`, since that isn't on the main
     /// actor, and a view's own constants are: Xcode 16.4 refused the read
     /// (`build-oldest-sdk`, 12 December 2026), where newer Xcodes let it by.
-    nonisolated static let rungs: [(WordCategory, String)] = [
-        (.uncommon, "Uncommon"), (.rare, "Rare"), (.mythic, "Mythic"),
-    ]
+    nonisolated static let rungs: [(WordCategory, String)] =
+        Array(zip([.uncommon, .rare, .mythic], Vocabulary.rarityNames))
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
