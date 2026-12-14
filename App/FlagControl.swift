@@ -222,11 +222,6 @@ struct FlagPicker: View {
                             }
                         }
                     }
-                    Text(FlagCopy.pickerNote)
-                        .font(CuteFont.body(13, relativeTo: .footnote))
-                        .foregroundStyle(Cute.inkFaint)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
                     choice(FlagCopy.cancel, ink: Cute.inkFaint, edge: Cute.rule, action: onCancel)
                 }
                 .padding(.horizontal, 24)

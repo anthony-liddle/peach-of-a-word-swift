@@ -3,7 +3,8 @@ import PeachEngine
 
 /// The flag's words: the wording pass in "Flagging Words From The Cards", with
 /// Antoine's lines (21, 22 and 23 November), the same as the web's
-/// `src/flags/model.ts`.
+/// `src/flags/model.ts`, except that the picker has no line about what a
+/// flag sends since 13 December 2026.
 ///
 /// **Nothing here names anyone.** The game's own screens never say who reads a
 /// flag; the support page does.
@@ -59,9 +60,8 @@ enum FlagCopy {
         }
     }
 
-    /// A summary: the platform, the version and the flag's random ID go too,
-    /// and the privacy page lists everything.
-    static let pickerNote = "Sends the word, its day and your reason. Nothing about you."
+    // No line about what a flag sends: the privacy page says it, and the
+    // picker doesn't repeat it (Antoine, 13 December 2026).
     static let cancel = "Cancel"
 
     // MARK: A flagged card
