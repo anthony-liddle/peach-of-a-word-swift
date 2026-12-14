@@ -25,6 +25,14 @@ struct YourFlagsSheet: View {
         let newest = Array(store.list.reversed())
         ZStack {
             Cute.pageBackground.ignoresSafeArea()
+            // The rows' word-break readings under `-exposeWordBreaks 1`: the
+            // list is a sheet, which can take the board's readout out of
+            // XCUITest's reach.
+            #if DEBUG
+            WordBreakReport()
+                .dynamicTypeSize(.large)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            #endif
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
@@ -35,8 +43,8 @@ struct YourFlagsSheet: View {
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("YourFlagsTitle")
                         VStack(spacing: 0) {
-                            ForEach(newest) { flag in
-                                row(flag)
+                            ForEach(Array(newest.enumerated()), id: \.element.id) { index, flag in
+                                row(flag, index)
                                 if flag.id != newest.last?.id {
                                     Rectangle().fill(Cute.rule).frame(height: 1).padding(.leading, 18)
                                 }
@@ -62,7 +70,9 @@ struct YourFlagsSheet: View {
         }
     }
 
-    private func row(_ flag: DeviceFlag) -> some View {
+    /// `index` is the row's place in the list, newest first, which names its
+    /// word-break readings.
+    private func row(_ flag: DeviceFlag, _ index: Int) -> some View {
         let large = typeSize.isAccessibilitySize
         let waiting = flag.state == .waiting
         let spoken = FlagCopy.rowSpoken(word: flag.word, reason: flag.reason, waiting: waiting)
@@ -82,6 +92,10 @@ struct YourFlagsSheet: View {
                         if waiting { Text(FlagCopy.waiting).foregroundStyle(Cute.accentDeep) }
                     } else if waiting {
                         Text("\(FlagCopy.reasonLine(flag.reason))  ·  \(Text(FlagCopy.waiting).foregroundStyle(Cute.accentDeep))")
+                            .probingWordBreaks("flagLine\(index)",
+                                               words: ["\(FlagCopy.reasonLine(flag.reason))  ·  \(FlagCopy.waiting)"]) {
+                                Text($0).font(CuteFont.body(13, relativeTo: .footnote))
+                            }
                     } else {
                         Text(FlagCopy.reasonLine(flag.reason))
                     }

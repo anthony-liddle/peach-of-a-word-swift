@@ -382,6 +382,62 @@ final class FlagOnTheCards: XCTestCase {
 
     /// Settings shows only the row, with its count, never a flagged word; the
     /// list opens on its own (Antoine, 22 November). With nothing flagged, no row.
+    /// One flag in the phone's list, as `FlagStore` saves it, for
+    /// `-wordFlags`: made an hour ago on 24 October's board, tried once and
+    /// waiting. A Debug build has no server, so it stays waiting.
+    private static func oneWaitingFlag(word: String, reason: String) -> String {
+        let now = Date().timeIntervalSinceReferenceDate
+        let made = now - 3600
+        let json = """
+        {"version":1,"flags":[{"id":"\(UUID().uuidString)","word":"\(word)","reason":"\(reason)",\
+        "day":"2026-10-24","madeAt":\(made),"state":"waiting","tried":true,"triedAt":\(made + 1)}],\
+        "forget":[],"lastTry":\(now - 60)}
+        """
+        return "<" + json.utf8.map { String(format: "%02x", $0) }.joined() + ">"
+    }
+
+    /// **A waiting row never breaks "Waiting to send" across lines,** nor
+    /// ends a line on its dot (A, 14 December). Where the reason and the
+    /// state don't fit one line beside Take back, as "More common · Waiting
+    /// to send" didn't on the SE at the default size, the state takes a line
+    /// of its own, as at the accessibility sizes. At XXXL, the largest
+    /// standard size, where that row is too wide for any phone. Read from the
+    /// layout under `-exposeWordBreaks 1`: each of the row's state lines,
+    /// drawn on one line, against the room it was laid out in.
+    func testAWaitingRowNeverBreaksItsStateAcrossLines() {
+        let app = launch(["-showTitle", "1", "-titleLastShownDay", "never", "-resetProgress", "1",
+                          "-exposeWordBreaks", "1",
+                          "-wordFlags", Self.oneWaitingFlag(word: "laity", reason: "more-common")],
+                         size: "XXXL", day: ["-dayOffset", MarkInTheWell.octoberTwentyFourth])
+        let settings = app.buttons["TitleSettings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 30), "no settings on the title")
+        settings.tap()
+        let row = app.buttons["SettingsFlags"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Settings has no row for Your flags")
+        for _ in 0..<4 where !isWhollyOnScreen(row, app) { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForExistence(timeout: 10), "the list didn't open")
+        XCTAssertTrue(yourFlagsRow(app, endingWith: ", more common, waiting to send").exists, "no waiting row")
+        // On one line, "flagLine0"; on two, "flagReason0" over "flagWaiting0".
+        let names = ["flagLine0", "flagReason0", "flagWaiting0"]
+        let readout = app.staticTexts.matching(identifier: "DebugWordBreaks").firstMatch
+        XCTAssertTrue(readout.waitForExistence(timeout: 30), "no word-break readout")
+        var label = ""
+        for _ in 0..<30 {
+            let now = " " + readout.label
+            if names.contains(where: { now.contains(" \($0)=") }) && now == label { break }
+            label = now
+            sleep(1)
+        }
+        XCTAssertTrue(names.contains { label.contains(" \($0)=") }, "the row's state wasn't read: \(label)")
+        for name in names {
+            for verdict in ["broken", "cut", "unread"] {
+                XCTAssertFalse(label.contains(" \(name)=\(verdict)"),
+                               "the waiting row's \(name) is \(verdict): \(label)")
+            }
+        }
+    }
+
     func testSettingsShowsOnlyTheRowAndTheListOpensOnItsOwn() {
         var app = launch(["-showTitle", "1", "-titleLastShownDay", "never", "-resetProgress", "1"])
         let settings = app.buttons["TitleSettings"]
