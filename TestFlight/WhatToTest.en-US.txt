@@ -1,1 +1,1 @@
-Each word's card now has a flag at the bottom, for a word, a definition or a grade that looks wrong: it sends the word, its day and your reason, and nothing about you. To take one back, open Your flags in Settings.
+When the game refuses a word, tap the flag beside it to suggest that word for the dictionary: it asks first, then sends the word and its day, with nothing about you. Your flags, in Settings, takes a suggestion back like any other flag.
