@@ -1,8 +1,9 @@
 import XCTest
 
 /// The flag on both cards (step 5 of "Flagging Words From The Cards"): the
-/// icon at the foot of a card, the picker as a sheet over it, the card's line
-/// once flagged, and Your flags, from the card and from Settings.
+/// flag at the foot of a card, the picker as a sheet over it, the card's one
+/// line once flagged, which reopens the choices, and Your flags, from the
+/// choices and from Settings.
 ///
 /// **No flag reaches the live store from here.** UI tests run a Debug build,
 /// whose flags go to `FlagServer`'s stand-in: `-flagServer took` answers as the
@@ -67,6 +68,26 @@ final class FlagOnTheCards: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    /// Any element by its whole label, a button or not: a reason already
+    /// flagged is shown in the choices, but isn't a button.
+    private func element(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// The card's line once flagged, in the flag's place.
+    private func flaggedLine(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["CardFlagged"]
+    }
+
+    /// A row of Your flags, one element whose label is the row as VoiceOver
+    /// hears it: "zorp, its definition, waiting to send". Matched by its end,
+    /// so the word is never written here.
+    private func yourFlagsRow(_ app: XCUIApplication, endingWith end: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@ AND label ENDSWITH %@", "YourFlagsRow", end)
+        ).firstMatch
+    }
+
     private func text(_ app: XCUIApplication, containing part: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
@@ -119,25 +140,69 @@ final class FlagOnTheCards: XCTestCase {
         button(app, "It's not a real word").tap()
 
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForNonExistence(timeout: 10), "the picker stayed open")
-        let line = text(app, containing: "You flagged this: not a real word. Sent.")
-        XCTAssertTrue(line.waitForExistence(timeout: 10), "the card doesn't say it was flagged and sent")
+        // One line in the flag's place, and no "Sent" (Antoine, 14 December).
+        let line = flaggedLine(app)
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "the card doesn't say it was flagged")
+        XCTAssertEqual(line.label, "Flagged: not a real word")
+        XCTAssertFalse(app.buttons["CardFlag"].exists, "the flag is still there beside the line")
+        XCTAssertFalse(text(app, containing: "Sent").exists, "the card says Sent")
         XCTAssertTrue(app.staticTexts["DefinitionProse"].exists, "the card closed")
         shoot(app, "L-3-card-flagged")
 
+        // The line reopens the choices, the reason flagged ticked in its place
+        // and no longer a button, with a way to Your flags under Cancel.
+        line.tap()
+        XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the line didn't reopen the choices")
+        XCTAssertFalse(button(app, "It's not a real word").exists, "a reason already flagged can be picked again")
+        XCTAssertTrue(element(app, "It's not a real word, flagged").exists, "the reason flagged isn't shown ticked")
+        XCTAssertTrue(button(app, "It's offensive").exists, "the other reasons went")
         let link = button(app, "Your flags")
-        XCTAssertTrue(link.exists, "the flagged card has no way to Your flags")
+        XCTAssertTrue(reach(link, in: app), "the choices have no way to Your flags")
+        XCTAssertGreaterThan(link.frame.minY, button(app, "Cancel").frame.maxY, "the way to Your flags isn't under Cancel")
+        shoot(app, "L-4-choices-again")
         link.tap()
         XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForExistence(timeout: 10), "Your flags did not open")
-        shoot(app, "L-4-your-flags-over-the-card")
-        XCTAssertTrue(text(app, containing: ", not a real word").exists, "the list has no row for the flag")
-        XCTAssertTrue(app.staticTexts["Sent"].exists, "the row doesn't say Sent")
-        button(app, "Take back").tap()
+        XCTAssertFalse(app.scrollViews["FlagPicker"].exists, "the choices stayed open under Your flags")
+        shoot(app, "L-5-your-flags-over-the-card")
+        // The word over its reason, and no row says Sent (Antoine, 14 December).
+        let row = yourFlagsRow(app, endingWith: ", not a real word")
+        XCTAssertTrue(row.exists, "the list has no row for the flag, or its row says more than its reason")
+        XCTAssertFalse(text(app, containing: "Sent").exists, "a row says Sent")
+        let takeBack = button(app, "Take back")
+        XCTAssertEqual(takeBack.value as? String, row.label, "Take back doesn't carry its row's words")
+        XCTAssertGreaterThanOrEqual(takeBack.frame.minX, row.frame.maxX - 0.5, "Take back isn't beside its row")
+        takeBack.tap()
 
         XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForNonExistence(timeout: 10),
                       "taking back the last flag left the list open")
         XCTAssertTrue(app.staticTexts["DefinitionProse"].exists, "taking back closed the card")
-        XCTAssertFalse(text(app, containing: "You flagged this").exists, "the card still says it was flagged")
+        XCTAssertFalse(flaggedLine(app).exists, "the card still says it was flagged")
         XCTAssertTrue(app.buttons["CardFlag"].waitForExistence(timeout: 5), "the flag didn't come back")
+    }
+
+    /// Once every reason is used there's nothing left to choose, so the line
+    /// opens Your flags, where a flag is taken back. Each reason is taken
+    /// from the line, as a player adds a second one.
+    func testOnceEveryReasonIsUsedTheLineOpensYourFlags() {
+        let app = launch(["-resetProgress", "1", "-seedBoard", "almost"])
+        openBasketWordsCard(app)
+        cardFlag(app).tap()
+        let reasons = ["It's not a real word", "It's offensive", "The definition is wrong",
+                       "It's rarer than a basket word"]
+        for (i, reason) in reasons.enumerated() {
+            XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the choices didn't open")
+            let choice = button(app, reason)
+            XCTAssertTrue(reach(choice, in: app), "a choice can't be reached")
+            choice.tap()
+            XCTAssertTrue(app.scrollViews["FlagPicker"].waitForNonExistence(timeout: 10), "the choices stayed open")
+            XCTAssertTrue(flaggedLine(app).waitForExistence(timeout: 10), "no line once flagged")
+            if i < reasons.count - 1 { flaggedLine(app).tap() }
+        }
+        XCTAssertEqual(flaggedLine(app).label,
+                       "Flagged: not a real word, offensive, its definition, rarer. Waiting to send.")
+        flaggedLine(app).tap()
+        XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForExistence(timeout: 10), "the line didn't open Your flags")
+        XCTAssertFalse(app.scrollViews["FlagPicker"].exists, "the line opened the choices with none left")
     }
 
     // MARK: - The flag's words
@@ -206,46 +271,61 @@ final class FlagOnTheCards: XCTestCase {
         }
         shoot(app, "AX5-3-picker-end")
         button(app, "It's rarer than a basket word").tap()
-        XCTAssertTrue(text(app, containing: "You flagged this: rarer.").waitForExistence(timeout: 10),
-                      "the last grade choice made no flag at AX5")
-        guard ProcessInfo.processInfo.environment["MATRIX_SHOTS"] != nil else { return }
+        XCTAssertTrue(flaggedLine(app).waitForExistence(timeout: 10), "the last grade choice made no flag at AX5")
+        XCTAssertTrue(flaggedLine(app).label.hasPrefix("Flagged: rarer"), "the line doesn't say what was flagged")
 
-        // Pictures only from here: the flagged card, Your flags, and Settings' row.
-        // Scrolled until the way to Your flags clears the pinned way out, so
-        // the line above it shows whole.
-        let link = button(app, "Your flags")
+        // Scrolled until the line clears the pinned way out, so it shows whole.
+        let line = flaggedLine(app)
         let wayOut = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "back to the basket")).firstMatch
-        for _ in 0..<6 where !(link.exists && link.frame.maxY <= wayOut.frame.minY) {
+        for _ in 0..<6 where !(line.exists && line.frame.maxY <= wayOut.frame.minY) {
             app.scrollViews.containing(.staticText, identifier: "DefinitionProse").firstMatch.swipeUp()
         }
         shoot(app, "AX5-4-card-flagged")
+        line.tap()
+        XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the line didn't reopen the choices")
+        let link = button(app, "Your flags")
+        XCTAssertTrue(reach(link, in: app), "the choices' way to Your flags can't be reached at AX5")
+        shoot(app, "AX5-5-choices-again")
         link.tap()
         XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForExistence(timeout: 10), "Your flags did not open")
-        shoot(app, "AX5-5-your-flags")
+        shoot(app, "AX5-6-your-flags")
+        // At AX5 Take back goes under its row's words, so the word keeps the
+        // row's width. With no server, the flag waits, and the row says so.
+        let row = yourFlagsRow(app, endingWith: ", rarer, waiting to send")
+        XCTAssertTrue(row.exists, "the waiting row doesn't say it waits at AX5")
+        XCTAssertGreaterThanOrEqual(button(app, "Take back").frame.minY, row.frame.maxY - 0.5,
+                                    "Take back isn't under its row at AX5")
+        guard ProcessInfo.processInfo.environment["MATRIX_SHOTS"] != nil else { return }
+
+        // Pictures only from here: Settings' row.
         app.buttons["YourFlagsClose"].tap()
         app.buttons.matching(NSPredicate(format: "label ==[c] %@", "back to the basket")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["DefinitionProse"].waitForNonExistence(timeout: 10), "the card didn't close")
         app.buttons["BoardHome"].tap()
         XCTAssertTrue(app.buttons["TitleSettings"].waitForExistence(timeout: 10), "no settings on the title")
         app.buttons["TitleSettings"].tap()
-        let row = app.buttons["SettingsFlags"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "Settings has no row for Your flags")
-        for _ in 0..<8 where !isWhollyOnScreen(row, app) { app.swipeUp() }
-        shoot(app, "AX5-6-settings-row")
+        let settingsRow = app.buttons["SettingsFlags"]
+        XCTAssertTrue(settingsRow.waitForExistence(timeout: 10), "Settings has no row for Your flags")
+        for _ in 0..<8 where !isWhollyOnScreen(settingsRow, app) { app.swipeUp() }
+        shoot(app, "AX5-7-settings-row")
     }
 
-    /// One grade flag per word: once it's flagged rarer, the grade's group goes.
+    /// One grade flag per word: once it's flagged rarer, the grade's group
+    /// holds only that reason, ticked, and nothing in it can be picked. The
+    /// line says it waits, with no server answering.
     func testOneGradeFlagPerWord() {
         let app = launch(["-resetProgress", "1", "-seedBoard", "almost"])
         openBasketWordsCard(app)
         cardFlag(app).tap()
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the picker did not open")
         button(app, "It's rarer than a basket word").tap()
-        XCTAssertTrue(text(app, containing: "You flagged this: rarer. Waiting to send.").waitForExistence(timeout: 10),
-                      "with no server, the flag doesn't wait")
-        cardFlag(app).tap()
+        let line = flaggedLine(app)
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "the flag wasn't made")
+        XCTAssertEqual(line.label, "Flagged: rarer. Waiting to send.", "with no server, the flag doesn't wait")
+        line.tap()
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the picker did not open again")
-        XCTAssertFalse(app.staticTexts["Its grade"].exists, "the grade's group is still offered")
+        XCTAssertFalse(button(app, "It's rarer than a basket word").exists, "the grade can be flagged twice")
+        XCTAssertTrue(element(app, "It's rarer than a basket word, flagged").exists, "the grade flagged isn't ticked")
         XCTAssertTrue(button(app, "It's not a real word").exists, "the other reasons went with it")
     }
 
@@ -287,7 +367,7 @@ final class FlagOnTheCards: XCTestCase {
         shoot(app, "L-peach-picker")
         button(app, "Cancel").tap()
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForNonExistence(timeout: 10), "Cancel left the picker open")
-        XCTAssertFalse(text(app, containing: "You flagged this").exists, "Cancel made a flag")
+        XCTAssertFalse(flaggedLine(app).exists, "Cancel made a flag")
     }
 
     // MARK: - Settings
@@ -308,8 +388,8 @@ final class FlagOnTheCards: XCTestCase {
         cardFlag(app).tap()
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the picker did not open")
         button(app, "It's offensive").tap()
-        XCTAssertTrue(text(app, containing: "You flagged this: offensive. Waiting to send.")
-            .waitForExistence(timeout: 10), "the flag wasn't made")
+        XCTAssertTrue(flaggedLine(app).waitForExistence(timeout: 10), "the flag wasn't made")
+        XCTAssertEqual(flaggedLine(app).label, "Flagged: offensive. Waiting to send.")
         // Back to the board, then to the title, where Settings is: the title
         // shows once a day, so a relaunch wouldn't open on it.
         app.buttons.matching(NSPredicate(format: "label ==[c] %@", "back to the basket")).firstMatch.tap()
@@ -327,7 +407,8 @@ final class FlagOnTheCards: XCTestCase {
         row.tap()
         XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForExistence(timeout: 10), "the list didn't open")
         shoot(app, "L-6-your-flags-waiting")
-        XCTAssertTrue(app.staticTexts["Waiting to send"].exists, "the row doesn't say Waiting to send")
+        XCTAssertTrue(yourFlagsRow(app, endingWith: ", offensive, waiting to send").exists,
+                      "the row doesn't say it waits")
         XCTAssertTrue(text(app, containing: "You can take one back for 60 days.").exists, "the list has no note")
         app.buttons["YourFlagsClose"].tap()
         XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForNonExistence(timeout: 10), "Close left the list open")

@@ -30,6 +30,10 @@ final class RefusedWordFlag: XCTestCase {
     /// The refusal names the word it refused (Antoine, 14 December).
     static func refusal(of word: String) -> String { "\(word): not in the word list." }
     static let refusal = refusal(of: refused)
+    /// Once suggested, the well names the word again, with no tick and no
+    /// "Sent" (Antoine, 14 December), and says the same to VoiceOver.
+    static let suggested = "\(refused): suggested."
+    static let suggestedWaiting = "\(refused): suggested. Waiting to send."
     static let suggest = "Suggest this word"
     static let hint = "Suggest this word comes right after this line."
 
@@ -174,14 +178,14 @@ final class RefusedWordFlag: XCTestCase {
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Cancel left the popup open")
         XCTAssertTrue(lineReads(Self.refusal, app), "Cancel changed the line")
         XCTAssertTrue(hasFlag(app), "Cancel took the flag away")
-        XCTAssertFalse(announced(app).contains("Suggested"), "Cancel suggested the word")
+        XCTAssertFalse(announced(app).contains(": suggested"), "Cancel suggested the word")
 
         tapFlag(app)
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "the flag didn't ask again")
         alert.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "Suggest didn't say sent")
+        XCTAssertTrue(lineReads(Self.suggested, app), "Suggest didn't say suggested")
         shoot(app, "L-3-sent")
-        XCTAssertTrue(announced(app).hasSuffix("Suggested. Sent."), "VoiceOver didn't hear it sent")
+        XCTAssertTrue(announced(app).hasSuffix(Self.suggested), "VoiceOver didn't hear it suggested")
         XCTAssertFalse(hasFlag(app), "the flag stayed on the confirmation")
 
         // The confirmation goes with the next letter, and the letters type.
@@ -198,10 +202,9 @@ final class RefusedWordFlag: XCTestCase {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "the flag didn't ask first")
         alert.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion saved. It'll send later.", app), "an unsent suggestion didn't say saved")
+        XCTAssertTrue(lineReads(Self.suggestedWaiting, app), "an unsent suggestion didn't say it waits")
         shoot(app, "L-4-saved")
-        XCTAssertTrue(announced(app).hasSuffix("Suggested. Waiting to send."),
-                      "VoiceOver didn't hear it waiting")
+        XCTAssertTrue(announced(app).hasSuffix(Self.suggestedWaiting), "VoiceOver didn't hear it waiting")
     }
 
     /// A word already suggested from this phone is refused with no flag.
@@ -210,7 +213,7 @@ final class RefusedWordFlag: XCTestCase {
         refuse(app)
         tapFlag(app)
         app.alerts.firstMatch.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "Suggest didn't say sent")
+        XCTAssertTrue(lineReads(Self.suggested, app), "Suggest didn't say suggested")
         refuse(app)
         XCTAssertFalse(hasFlag(app), "a word already suggested has its flag again")
     }
@@ -238,7 +241,7 @@ final class RefusedWordFlag: XCTestCase {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "\(size): the flag didn't ask first")
         alert.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "\(size): Suggest didn't say sent")
+        XCTAssertTrue(lineReads(Self.suggested, app), "\(size): Suggest didn't say suggested")
         app.terminate()
 
         app = launch(size: size, refusedAtLaunch, reset: false)
@@ -381,7 +384,7 @@ final class RefusedWordFlag: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "the flag didn't ask first")
         shoot(app, "AX5-2-popup")
         app.alerts.firstMatch.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion saved. It'll send later.", app), "an unsent suggestion didn't say saved")
+        XCTAssertTrue(lineReads(Self.suggestedWaiting, app), "an unsent suggestion didn't say it waits")
         shoot(app, "AX5-3-saved")
     }
 
@@ -437,7 +440,7 @@ final class RefusedWordFlag: XCTestCase {
         refuse(app)
         tapFlag(app)
         app.alerts.firstMatch.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "Suggest didn't say sent")
+        XCTAssertTrue(lineReads(Self.suggested, app), "Suggest didn't say suggested")
         app.terminate()
         app = launch(["-flagServer", "took"], reset: false)
         refuse(app)
