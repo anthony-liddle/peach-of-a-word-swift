@@ -393,9 +393,11 @@ struct SettingsSheet: View {
             // In a Safari view, not a handoff to Safari: the policy is a page
             // of the game's own site, read and closed without leaving the game.
             // See `SafariPage`. The arrow still says it is a page of the web.
+            // No line under the title: "Your basket stays on your phone."
+            // stopped being the whole story once a flag sends a word, and the
+            // policy itself tells it (Antoine, 13 December 2026).
             Button { SafariPage.open(SafariPage.privacyPolicy) } label: {
-                SettingsRow(title: Vocabulary.privacyLinkSpoken, note: Vocabulary.privacyNote,
-                            trailing: "arrow.up.right")
+                SettingsRow(title: Vocabulary.privacyLinkSpoken, note: nil, trailing: "arrow.up.right")
             }
             .buttonStyle(.plain)
             .accessibilityHint(Vocabulary.privacyHint)
