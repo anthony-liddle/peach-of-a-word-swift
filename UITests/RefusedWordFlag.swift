@@ -539,7 +539,7 @@ final class RefusedWordFlag: XCTestCase {
     /// Pick word activated through VoiceOver, as a player does: a tap moves
     /// VoiceOver to each, a double tap activates it. What it says last starts
     /// with the refusal and then the flag's name: `currentSpeech` cuts every
-    /// utterance at 64 characters, and this line has 68, so the words in full
+    /// utterance at 64 characters, and this line has 74, so the words in full
     /// are held by the announcements' test above. Only with iOS 27, as the
     /// test above; nothing it says is printed.
     @MainActor
