@@ -71,6 +71,23 @@ final class FlagOnTheCards: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
+    /// `-exposeWordBreaks 1`'s readings once `name` has a verdict that has
+    /// held for a second, as `WholeTextAtTheLargestSize` reads them. They name
+    /// the texts, never the words.
+    private func wordBreaks(_ app: XCUIApplication, _ name: String) -> String {
+        let readings = app.staticTexts.matching(identifier: "DebugWordBreaks").firstMatch
+        guard readings.waitForExistence(timeout: 30) else { return " none" }
+        var last = ""
+        for _ in 0..<30 {
+            let label = " " + readings.label
+            let read = ["whole", "scaled", "broken", "cut"].contains { label.contains(" \(name)=\($0)(") }
+            if read && label == last { return label }
+            last = read ? label : ""
+            sleep(1)
+        }
+        return " " + readings.label
+    }
+
     /// Scrolls the picker until the element is wholly on screen, or gives up.
     private func reach(_ e: XCUIElement, in app: XCUIApplication) -> Bool {
         let picker = app.scrollViews["FlagPicker"]
@@ -123,6 +140,34 @@ final class FlagOnTheCards: XCTestCase {
         XCTAssertTrue(app.buttons["CardFlag"].waitForExistence(timeout: 5), "the flag didn't come back")
     }
 
+    // MARK: - The flag's words
+
+    /// **The card's flag shows its words** (Antoine, 14 December): "Flag this
+    /// word" beside the glyph, in the faint ink, where the glyph alone floated.
+    /// It has more room above it than the credit has above that: 32 points at
+    /// the default size, growing with the text. The words grow too and are
+    /// whole at AX5, and the control is at least 44 points tall.
+    private func flagShowsItsWords(size: String) {
+        let app = launch(["-resetProgress", "1", "-seedBoard", "almost", "-exposeWordBreaks", "1"], size: size)
+        openBasketWordsCard(app)
+        let flag = cardFlag(app)
+        XCTAssertEqual(flag.label, "Flag this word")
+        XCTAssertGreaterThanOrEqual(flag.frame.height, 43.5, "\(size): the flag is shorter than 44 points")
+        XCTAssertGreaterThan(flag.frame.width, flag.frame.height * 2, "\(size): the flag shows no words beside its glyph")
+        let readings = wordBreaks(app, "cardFlag")
+        XCTAssertTrue(readings.contains(" cardFlag=whole("), "\(size): the flag's words aren't whole:\(readings)")
+        guard size == "L" else { return }
+        let credit = app.staticTexts["DefinitionCredit"]
+        XCTAssertTrue(credit.exists, "the card has no credit")
+        // XCUITest rounds both frames out to whole points, so up to two
+        // points of the 32 can go; the flag had 20.
+        XCTAssertGreaterThanOrEqual(flag.frame.minY - credit.frame.maxY, 30, "the flag has no more room above it")
+    }
+
+    func testTheFlagShowsItsWordsAtTheDefaultSize() { flagShowsItsWords(size: "L") }
+
+    func testTheFlagShowsItsWordsAtAX5() { flagShowsItsWords(size: "AccessibilityXXXL") }
+
     /// Antoine, 23 November: nothing may be cut off. At the default size the
     /// picker fits its content, so every choice and Cancel are on screen as it
     /// opens, and it doesn't take the whole screen.
@@ -143,15 +188,15 @@ final class FlagOnTheCards: XCTestCase {
                              "the picker took the whole screen where its content fits in less")
     }
 
-    /// At AX5 the flag is still a 44-point target, and every choice can be
+    /// At AX5 the flag is at least a 44-point target, and every choice can be
     /// reached and taken, the last grade choice included.
-    func testAtAX5TheFlagIsA44PointTargetAndEveryChoiceCanBeReached() {
+    func testAtAX5TheFlagIsAtLeastA44PointTargetAndEveryChoiceCanBeReached() {
         let app = launch(["-resetProgress", "1", "-seedBoard", "almost"], size: "AccessibilityXXXL")
         openBasketWordsCard(app)
         let flag = cardFlag(app)
         shoot(app, "AX5-1-card-flag")
-        XCTAssertEqual(flag.frame.width, 44, accuracy: 0.5, "the flag's target isn't 44 points wide at AX5")
-        XCTAssertEqual(flag.frame.height, 44, accuracy: 0.5, "the flag's target isn't 44 points tall at AX5")
+        XCTAssertGreaterThanOrEqual(flag.frame.width, 43.5, "the flag's target is narrower than 44 points at AX5")
+        XCTAssertGreaterThanOrEqual(flag.frame.height, 43.5, "the flag's target is shorter than 44 points at AX5")
         flag.tap()
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the picker did not open")
         shoot(app, "AX5-2-picker-top")

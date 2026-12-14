@@ -3,9 +3,10 @@ import XCTest
 /// The flag for the ways people play without the screen's default text or
 /// without touch, to the standard 1.5 brought the rest of the game to (vault,
 /// `reports/2026-11-25 Accessibility Labels.md`):
-/// - **Larger Text:** the flag's glyph stops growing at its 44-point target
-///   (Antoine, 21 November), so a long press on it shows it large in the Large
-///   Content Viewer, as fix 14 did for the controls capped at AX1.
+/// - **Larger Text:** the card's flag shows its words beside its glyph
+///   (Antoine, 14 December), and the words grow with the text, so the flag
+///   has no Large Content Viewer: nothing about it stops at a size. The
+///   well's flag, the glyph alone, has one (`RefusedWordFlag`).
 /// - **VoiceOver:** "Flagged." goes through the game's one announcer at high
 ///   priority, as every other line has since fix 17, and the picker and Your
 ///   flags read top to bottom with their way out last, each under a heading.
@@ -74,15 +75,17 @@ final class FlagForAssistiveTech: XCTestCase {
 
     // MARK: - Larger Text
 
-    /// At an accessibility size the glyph has stopped at 44 points, so a long
-    /// press shows the flag and its name large.
-    func testTheCardsFlagShowsLargeWhereItStopsGrowing() {
+    /// At an accessibility size the card's flag shows its words, which grow,
+    /// so a long press has nothing larger to show: no Large Content Viewer,
+    /// which is for a control that stops growing. Its words are whole at AX5
+    /// (`FlagOnTheCards`).
+    func testTheCardsFlagShowsItsWordsSoNeedsNoLargeContentViewer() {
         let app = launch(["-exposeAccessibilityWalk", "1"], size: "AccessibilityL")
         openBasketWordsCard(app)
         cardFlag(app)
         let walk = AccessibilityWalk.read(app)
-        XCTAssertEqual(walk.shown.first { $0.label == "Flag this word" }?.title, "Flag this word",
-                       "a long press on the card's flag shows nothing large")
+        XCTAssertNil(walk.shown.first { $0.label == "Flag this word" },
+                     "the card's flag has a Large Content Viewer, where its words grow")
     }
 
     // MARK: - VoiceOver
