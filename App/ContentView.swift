@@ -1274,8 +1274,9 @@ struct ContentView: View {
     }
 
     /// What the well's flag does: ask to suggest the refused word. Nil, and so
-    /// no flag, for any line but "Not in the word list.", for a word this
-    /// phone has already suggested, with 50 flags waiting, and with no board.
+    /// no flag, for any line but the refusal of a word the list doesn't have,
+    /// for a word this phone has already suggested, with 50 flags waiting, and
+    /// with no board.
     private var wellSuggests: (() -> Void)? {
         guard let word = model.refusedWord, model.boardDay != nil else { return nil }
         let store = WordFlags.store

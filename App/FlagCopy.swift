@@ -111,11 +111,12 @@ enum FlagCopy {
 
     // MARK: The refused word
 
-    /// The flag over the well's trailing edge, on "Not in the word list." only.
+    /// The flag over the well's trailing edge, on a word the list doesn't have
+    /// only (`Vocabulary.notInList`).
     static let suggestLabel = "Suggest this word"
 
-    /// What VoiceOver hears after "Not in the word list." on a board's first
-    /// refusal that offers the flag (Antoine, 13 December): a player who picks
+    /// What VoiceOver hears after a board's first refusal that offers the
+    /// flag (Antoine, 13 December): a player who picks
     /// with Pick word stays there, about ten swipes from the flag. It names
     /// the flag by its control's own name.
     static let suggestHint = "\(suggestLabel) comes right after this line."
