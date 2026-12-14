@@ -287,20 +287,44 @@ final class RefusedWordFlag: XCTestCase {
             XCTAssertGreaterThanOrEqual(line.minX, width - target.minX - 0.5,
                                         "\(what): the space left of the words is narrower than the flag's")
             let readings = wholeText(app)
+            print("WELLTEXT \(what):\(readings)")
             XCTAssertTrue(readings.contains(" wellLine=whole(") || readings.contains(" wellLine=scaled("),
                           "\(what): the refusal isn't whole:\(readings)")
-            // A picture for the PR, with the whole well in view: on an SE at
-            // AX5 the page opens with it under the pinned controls.
             if let dir = ProcessInfo.processInfo.environment["MATRIX_SHOTS"] {
-                LayoutBudget.bringIntoReach(well(app), in: app)
-                let name = "well-\(size == "L" ? "L" : "AX5")-\(word.count)"
-                shoot(app, name)
-                // Where the well is, in points, so the picture can be cut to it.
-                let f = well(app).frame
-                try? "\(f.minX),\(f.minY),\(f.width),\(f.height)"
-                    .write(toFile: "\(dir)/\(name).frame", atomically: true, encoding: .utf8)
+                shootWell(word, size: size, into: dir)
             }
         }
+    }
+
+    /// A picture of the refusal for the PR, in a launch of its own with no
+    /// debug readout drawn over the board, and the well's frame beside it, in
+    /// points, so the picture can be cut to it.
+    ///
+    /// **Dragged up where the well is under the pinned controls,** as on an
+    /// SE at AX5, where the page opens at its top: a player who has just
+    /// picked a word is down at the rack, with the well above the controls.
+    /// `LayoutBudget.bringIntoReach` doesn't drag there, since the well, wholly
+    /// under the bar, isn't inside the scroll view's frame. In the fixed
+    /// layout the well is above the controls and nothing is dragged.
+    private func shootWell(_ word: String, size: String, into dir: String) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetProgress", "1", "-howToPlaySeen", "1",
+                               "-dayOffset", MarkInTheWell.octoberTwentyFourth, "-tapWords", word,
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["SuggestFlag"].waitForExistence(timeout: 30), "no flag to picture")
+        let well = well(app)
+        if let top = LayoutBudget.controlsTop(app), well.frame.maxY > top - 12 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -(well.frame.maxY - top + 24))),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        let name = "well-\(size == "L" ? "L" : "AX5")-\(word.count)"
+        shoot(app, name)
+        let f = well.frame
+        try? "\(f.minX),\(f.minY),\(f.width),\(f.height)"
+            .write(toFile: "\(dir)/\(name).frame", atomically: true, encoding: .utf8)
     }
 
     func testTheRefusalCentresClearOfTheFlagAtTheDefaultSize() { refusalCentres(size: "L") }
