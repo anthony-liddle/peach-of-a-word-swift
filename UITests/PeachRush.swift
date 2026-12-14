@@ -671,7 +671,7 @@ final class PeachRush: XCTestCase {
         MarkInTheWell.pick("tel", in: app)         // found already
         let said = Self.speech(app, through: "Already found.")
         XCTAssertEqual(Array(said.suffix(3)), ["high: Mythic find: tel, 5 points.",
-                                               "high: Not in the word list.",
+                                               "high: lyt: not in the word list.",
                                                "high: Already found."])
         XCTAssertEqual(said.filter { !$0.hasPrefix("high: ") }, [], "a line went at a priority it can be cut off at")
     }

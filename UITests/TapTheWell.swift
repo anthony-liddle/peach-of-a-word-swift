@@ -273,19 +273,19 @@ final class TapTheWell: XCTestCase {
         MarkInTheWell.pick("tel", in: app)         // found already
         XCTAssertEqual(PeachRush.speech(app, through: "Already found."),
                        ["high: Mythic find: tel, 5 points.",
-                        "high: Not in the word list. Suggest this word comes right after this line.",
+                        "high: lyt: not in the word list. Suggest this word comes right after this line.",
                         "high: Already found."])
     }
 
     /// A rejection is heard as it shows when VoiceOver comes back to the well.
-    /// It said "No letters picked yet" over "Not in the word list." (vault,
+    /// It said "No letters picked yet" over the refusal (vault,
     /// `reports/2026-11-25 Accessibility Labels.md`, finding 1).
     func testARejectionIsHeardAsItShows() {
         let app = launch()
         XCTAssertTrue(well(app).waitForExistence(timeout: 10), "no well")
         MarkInTheWell.pick("lyt", in: app)         // not a word
         let heard = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label == %@", "Not in the word list."), object: well(app))
+            predicate: NSPredicate(format: "label == %@", "lyt: not in the word list."), object: well(app))
         XCTAssertEqual(XCTWaiter.wait(for: [heard], timeout: 5), .completed,
                        "the well doesn't say the rejection it shows, it says: \(well(app).label)")
     }

@@ -1,9 +1,10 @@
 import XCTest
 
-/// The refused word's flag (step 6 of "Flagging Words From The Cards"): on
-/// "Not in the word list." only, a flag over the well's trailing edge that
-/// never moves the refusal; the system's alert asks first; only its Suggest
-/// makes a flag; and the line becomes the confirmation until the next letter.
+/// The refused word's flag (step 6 of "Flagging Words From The Cards"): on a
+/// word the list doesn't have only ("ytrl: not in the word list."), a flag over
+/// the well's trailing edge that never moves the refusal; the system's alert
+/// asks first; only its Suggest makes a flag; and the line becomes the
+/// confirmation until the next letter.
 ///
 /// **On 24 October 2026's board, opened as today,** as `MarkInTheWell` opens
 /// it, so the rack's letters are known. "ytrl" is made of them and is nobody's
@@ -22,7 +23,13 @@ final class RefusedWordFlag: XCTestCase {
     static let refused = "ytrl"
     /// The same letters in another order, also not a word.
     static let otherRefused = "lyrt"
-    static let refusal = "Not in the word list."
+    /// The shortest word the game takes and the longest a flag takes, both
+    /// from the rack's letters and neither a word: the refusal's two ends.
+    static let shortRefused = "ytr"
+    static let longRefused = "yartiler"
+    /// The refusal names the word it refused (Antoine, 14 December).
+    static func refusal(of word: String) -> String { "\(word): not in the word list." }
+    static let refusal = refusal(of: refused)
     static let suggest = "Suggest this word"
     static let hint = "Suggest this word comes right after this line."
 
@@ -126,7 +133,7 @@ final class RefusedWordFlag: XCTestCase {
         let deadline = Date().addingTimeInterval(10)
         var said: [String] = []
         repeat {
-            said = announced(app).components(separatedBy: " | ").filter { $0.hasPrefix(Self.refusal) }
+            said = announced(app).components(separatedBy: " | ").filter { $0.contains(": not in the word list.") }
             if said.count >= count { break }
             usleep(200_000)
         } while Date() < deadline
@@ -247,6 +254,65 @@ final class RefusedWordFlag: XCTestCase {
 
     func testTheRefusalStaysPutWithTheFlagAtAX5() { refusalStaysPut(size: "AccessibilityXXXL") }
 
+    // MARK: - Centred in the whole well
+
+    /// **The refusal centres in the whole well, clear of the flag** (Antoine,
+    /// 14 December). Naming the word makes it longer, so the space the flag
+    /// takes on the right is kept empty on the left too: the words centre in
+    /// the well, not in the room left of the flag, and a long word never
+    /// reaches the flag. The shortest word the game takes and the longest a
+    /// flag takes, refused at launch for the reason `refusalStaysPut` gives.
+    ///
+    /// **And whole** (`WholeTextProbe`): two lines at most, shrunk no further
+    /// than the line's 0.6 floor, never ended with "…".
+    private func refusalCentres(size: String) {
+        for word in [Self.shortRefused, Self.longRefused] {
+            let what = "\(size), \(word.count) letters"
+            let app = launch(size: size, ["-tapWords", word, "-exposeWordBreaks", "1"])
+            defer { app.terminate() }
+            XCTAssertTrue(lineReads(Self.refusal(of: word), app), "\(what): the made-up word wasn't refused at launch")
+            guard let line = probe(app).line, let target = probe(app).target else {
+                XCTFail("\(what): no line or no flag")
+                continue
+            }
+            let width = well(app).frame.width
+            XCTAssertEqual(line.midX, width / 2, accuracy: 0.5, "\(what): the words aren't centred in the well")
+            XCTAssertLessThanOrEqual(line.maxX, target.minX + 0.5, "\(what): the words reach the flag")
+            XCTAssertGreaterThanOrEqual(line.minX, width - target.minX - 0.5,
+                                        "\(what): the space left of the words is narrower than the flag's")
+            let readings = wholeText(app)
+            XCTAssertTrue(readings.contains(" wellLine=whole(") || readings.contains(" wellLine=scaled("),
+                          "\(what): the refusal isn't whole:\(readings)")
+            // A picture for the PR, with the whole well in view: on an SE at
+            // AX5 the page opens with it under the pinned controls.
+            if ProcessInfo.processInfo.environment["MATRIX_SHOTS"] != nil {
+                LayoutBudget.bringIntoReach(well(app), in: app)
+                shoot(app, "well-\(size == "L" ? "L" : "AX5")-\(word.count)")
+            }
+        }
+    }
+
+    func testTheRefusalCentresClearOfTheFlagAtTheDefaultSize() { refusalCentres(size: "L") }
+
+    func testTheRefusalCentresClearOfTheFlagAtAX5() { refusalCentres(size: "AccessibilityXXXL") }
+
+    /// `-exposeWordBreaks 1`'s readings, once the well's line has a verdict
+    /// that has held for a second, as `WholeTextAtTheLargestSize` reads them.
+    /// They name the texts, never the words.
+    private func wholeText(_ app: XCUIApplication) -> String {
+        let readings = app.staticTexts.matching(identifier: "DebugWordBreaks").firstMatch
+        guard readings.waitForExistence(timeout: 30) else { return " none" }
+        var last = ""
+        for _ in 0..<30 {
+            let label = " " + readings.label
+            let read = ["whole", "scaled", "broken", "cut"].contains { label.contains(" wellLine=\($0)(") }
+            if read && label == last { return label }
+            last = read ? label : ""
+            sleep(1)
+        }
+        return " " + readings.label
+    }
+
     /// At AX5 the flag is a 44-point target and its glyph is no wider than it:
     /// Antoine's cap, where the mock drew it 49 points wide. The control that's
     /// tapped, laid over the glyph outside the well's element, is at least 44
@@ -316,7 +382,7 @@ final class RefusedWordFlag: XCTestCase {
     /// **The board's first refusal that offers the flag says where it is**
     /// (Antoine, 13 December): a VoiceOver player who picks with Pick word
     /// stays on Pick word, about ten swipes from the flag. The refusals after
-    /// it say "Not in the word list." alone, and the well's own label, which
+    /// it say the refusal alone, and the well's own label, which
     /// VoiceOver reads on the line itself, never changes.
     func testTheBoardsFirstRefusalSaysWhereTheFlagIsAndTheNextDoesnt() {
         let app = launch()
@@ -342,9 +408,11 @@ final class RefusedWordFlag: XCTestCase {
         refuse(app)
         XCTAssertFalse(hasFlag(app), "a word already suggested has its flag again")
         MarkInTheWell.pick(Self.otherRefused, in: app)
-        XCTAssertTrue(lineReads(Self.refusal, app), "the second made-up word wasn't refused as not in the list")
+        XCTAssertTrue(lineReads(Self.refusal(of: Self.otherRefused), app),
+                      "the second made-up word wasn't refused as not in the list")
         XCTAssertTrue(hasFlag(app), "the second made-up word has no flag")
-        XCTAssertEqual(refusalsSaid(app, count: 2), [Self.refusal, "\(Self.refusal) \(Self.hint)"],
+        XCTAssertEqual(refusalsSaid(app, count: 2),
+                       [Self.refusal, "\(Self.refusal(of: Self.otherRefused)) \(Self.hint)"],
                        "the telling went with a refusal that has no flag")
     }
 
