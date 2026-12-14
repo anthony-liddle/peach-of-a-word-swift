@@ -462,10 +462,6 @@ enum Vocabulary {
     static let licencesTitle = "Licences"
     static let licencesNote = "The sound library, the word lists, the definitions and the typefaces."
 
-    /// The privacy row's line, under its title. The colophon's link said it
-    /// as "Privacy: your basket stays on your phone", standing alone.
-    static let privacyNote = "Your \(container) stays on your phone."
-
     /// What the privacy row does, for VoiceOver. It said "Opens in Safari"
     /// while the row handed off to Safari; the page now opens inside the app,
     /// from the game's own site.

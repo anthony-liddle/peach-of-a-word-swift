@@ -1,1 +1,1 @@
-When the game refuses a word, tap the flag beside it to suggest that word for the dictionary: it asks first, then sends the word and its day, with nothing about you. Your flags, in Settings, takes a suggestion back like any other flag.
+Two lines are gone: the one in the flag's choices about what a flag sends, and the one under Privacy policy in Settings.

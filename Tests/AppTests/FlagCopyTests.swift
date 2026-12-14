@@ -39,8 +39,7 @@ struct FlagCopyTests {
         #expect(FlagCopy.choice(.moreCommon, card: .definition, grade: .mythic) == "It's more common than Mythic")
     }
 
-    @Test func saysWhatAFlagSendsAndThatNothingAboutThePlayerGoes() {
-        #expect(FlagCopy.pickerNote == "Sends the word, its day and your reason. Nothing about you.")
+    @Test func saysCancel() {
         #expect(FlagCopy.cancel == "Cancel")
     }
 
@@ -103,7 +102,7 @@ struct FlagCopyTests {
 
     @Test func neverNamesAnyoneInTheGamesOwnScreens() {
         let all = [
-            FlagCopy.flagLabel, FlagCopy.flagHint, FlagCopy.pickerTitle("zorp"), FlagCopy.pickerNote,
+            FlagCopy.flagLabel, FlagCopy.flagHint, FlagCopy.pickerTitle("zorp"),
             FlagCopy.cardLine([.notAWord], waiting: true), FlagCopy.listNote, FlagCopy.full,
         ] + FlagReason.allCases.map { FlagCopy.choice($0, card: .definition, grade: .uncommon) }
         for line in all {

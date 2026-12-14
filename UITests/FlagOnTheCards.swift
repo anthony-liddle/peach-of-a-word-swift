@@ -95,7 +95,10 @@ final class FlagOnTheCards: XCTestCase {
         }
         XCTAssertTrue(button(app, "It's rarer than a basket word").exists, "a basket word can't be flagged rarer")
         XCTAssertFalse(text(app, containing: "more common than").exists, "a basket word is offered more common")
-        XCTAssertTrue(app.staticTexts["Sends the word, its day and your reason. Nothing about you."].exists)
+        // The privacy page says what a flag sends, and the picker doesn't repeat
+        // it (Antoine, 13 December 2026, trying Build 149).
+        XCTAssertFalse(text(app, containing: "Sends the").exists, "the picker says what a flag sends")
+        XCTAssertFalse(text(app, containing: "about you").exists, "the picker says what goes with a flag")
         button(app, "It's not a real word").tap()
 
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForNonExistence(timeout: 10), "the picker stayed open")
