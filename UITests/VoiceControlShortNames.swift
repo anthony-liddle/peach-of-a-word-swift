@@ -99,9 +99,18 @@ final class VoiceControlShortNames: XCTestCase {
         let full = launch(["-showTitle", "1", "-howToPlaySeen", "1", "-seedBoard", "full"])
         let play = full.buttons["TitlePlay"]
         wait(for: play, "the title's button")
-        XCTAssertTrue(play.label.hasPrefix("Back to the basket"), "a full basket's title says \(play.label)")
-        check(AccessibilityWalk.read(full), play.label, also: "Basket",
-              names: ["Basket", "Back to the basket", play.label], on: "the title, on a full basket")
+        // The button is there while the board loads, disabled and saying Play,
+        // and the seed lands with the board. So its name is read once the
+        // button can be tapped, and read once: on 13 December 2026, CI's shard
+        // 3 read Play here and the basket's name a moment later, in the same
+        // assertion's message.
+        let ready = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: play)
+        XCTAssertEqual(XCTWaiter().wait(for: [ready], timeout: 60), .completed,
+                       "the title's button never became tappable")
+        let label = play.label
+        XCTAssertTrue(label.hasPrefix("Back to the basket"), "a full basket's title says \(label)")
+        check(AccessibilityWalk.read(full), label, also: "Basket",
+              names: ["Basket", "Back to the basket", label], on: "the title, on a full basket")
         full.terminate()
 
         let settings = launch(["-showTitle", "1", "-howToPlaySeen", "1", "-openSettings", "1"])
