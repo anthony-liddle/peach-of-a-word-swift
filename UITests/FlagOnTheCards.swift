@@ -40,10 +40,13 @@ final class FlagOnTheCards: XCTestCase {
     }
 
     /// The card's flag, scrolled into view: it sits at the foot of the card's
-    /// scrolling content, under the credit.
+    /// scrolling content, under the credit. Scrolled to the foot first: where
+    /// the scroll's edge cuts the flag, its frame is cut too, and still on
+    /// screen (42 points of 44 at L, 14 December).
     private func cardFlag(_ app: XCUIApplication) -> XCUIElement {
         let flag = app.buttons["CardFlag"]
         XCTAssertTrue(flag.waitForExistence(timeout: 10), "the card has no flag")
+        app.scrollViews.containing(.button, identifier: "CardFlag").firstMatch.swipeUp()
         for _ in 0..<6 where !isWhollyOnScreen(flag, app) {
             app.scrollViews.containing(.button, identifier: "CardFlag").firstMatch.swipeUp()
         }
