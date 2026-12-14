@@ -42,9 +42,9 @@ final class GameModel {
         /// A word the list doesn't have, with its letters, so the well can name
         /// it and offer it as a suggestion. See `Vocabulary.notInList`.
         case refused(word: String)
-        /// The refusal's place once its word is suggested: sent, or saved to
-        /// send later.
-        case suggested(sent: Bool)
+        /// The refusal's place once its word is suggested, naming it: sent,
+        /// or waiting to send.
+        case suggested(word: String, sent: Bool)
 
         /// What the well's line shows and says, in one place.
         ///
@@ -61,9 +61,7 @@ final class GameModel {
             case .sourceFound: WellLine(plain: Vocabulary.sourceFound)
             case .rejected(let text): WellLine(plain: text)
             case .refused(let word): WellLine(plain: Vocabulary.notInList(word))
-            case .suggested(let sent):
-                WellLine(shown: FlagCopy.suggestedLine(sent: sent),
-                         spoken: FlagCopy.suggestedSpoken(sent: sent))
+            case .suggested(let word, let sent): WellLine(plain: FlagCopy.suggestedLine(word, sent: sent))
             }
         }
 
@@ -1486,7 +1484,7 @@ final class GameModel {
     /// player has typed on leaves nothing behind. Announced like any line.
     func suggested(_ word: String, sent: Bool) {
         guard refusedWord == word else { return }
-        feedback = .suggested(sent: sent)
+        feedback = .suggested(word: word, sent: sent)
         feedbackSeq += 1
     }
 

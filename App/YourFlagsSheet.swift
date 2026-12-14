@@ -5,10 +5,11 @@ import SwiftUI
 /// Settings, so the list can't push the game's settings out of view. Opened
 /// from Settings' row, or over a card from its line. The web's `YourFlags`.
 ///
-/// Each flag, newest first: the word and its reason, Sent or Waiting to send,
-/// and Take back. Taking back the last one closes the list. At the default
-/// size Take back sits beside its flag; at the accessibility sizes, under it,
-/// the same on every row.
+/// Each flag, newest first: the word over its reason, "Waiting to send" only
+/// on a flag that waits, and Take back (Antoine, 14 December). No row says
+/// Sent, the usual case. Taking back the last one closes the list. At the
+/// default size Take back sits beside its flag; at the accessibility sizes,
+/// under it, the same on every row, so the word keeps the row's width.
 struct YourFlagsSheet: View {
     let store: FlagStore
     let onClose: () -> Void
@@ -42,7 +43,6 @@ struct YourFlagsSheet: View {
                             }
                         }
                         .background(card.fill(Cute.paperDeep))
-                        .overlay(card.stroke(Cute.tileEdge, lineWidth: 1))
                         Text(store.isFull ? FlagCopy.listNote + " " + FlagCopy.full : FlagCopy.listNote)
                             .font(CuteFont.body(13, relativeTo: .footnote))
                             .foregroundStyle(Cute.inkFaint)
@@ -63,25 +63,38 @@ struct YourFlagsSheet: View {
     }
 
     private func row(_ flag: DeviceFlag) -> some View {
-        let layout = typeSize.isAccessibilitySize
+        let large = typeSize.isAccessibilitySize
+        let waiting = flag.state == .waiting
+        let spoken = FlagCopy.rowSpoken(word: flag.word, reason: flag.reason, waiting: waiting)
+        let layout = large
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         return layout {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(flag.state == .sent ? "✓" : "◷")
-                    .foregroundStyle(Cute.inkFaint)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(FlagCopy.row(word: flag.word, reason: flag.reason))
-                        .font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
-                        .foregroundStyle(Cute.ink)
-                    Text(FlagCopy.state(flag.state))
-                        .font(CuteFont.body(13, relativeTo: .footnote))
-                        .foregroundStyle(Cute.inkFaint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(flag.word)
+                    .font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
+                    .foregroundStyle(Cute.ink)
+                Group {
+                    // At the accessibility sizes the state has a line of its
+                    // own, so the dot between them can't end a line.
+                    if large {
+                        Text(FlagCopy.reasonLine(flag.reason))
+                        if waiting { Text(FlagCopy.waiting).foregroundStyle(Cute.accentDeep) }
+                    } else if waiting {
+                        Text("\(FlagCopy.reasonLine(flag.reason))  ·  \(Text(FlagCopy.waiting).foregroundStyle(Cute.accentDeep))")
+                    } else {
+                        Text(FlagCopy.reasonLine(flag.reason))
+                    }
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                .font(CuteFont.body(13, relativeTo: .footnote))
+                .foregroundStyle(Cute.inkFaint)
             }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            .fixedSize(horizontal: false, vertical: true)
+            // One line for VoiceOver, the row as Take back carries it.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+            .accessibilityIdentifier("YourFlagsRow")
+            if !large { Spacer(minLength: 8) }
             Button { Task { await store.takeBack(flag.id) } } label: {
                 Text(FlagCopy.takeBack)
                     .font(CuteFont.body(14, weight: "SemiBold", relativeTo: .subheadline))
@@ -91,10 +104,10 @@ struct YourFlagsSheet: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            // Named "Take back" on every row, and told apart by its row's word
-            // and reason, as the web's `aria-describedby` does.
+            // Named "Take back" on every row, and told apart by its row's
+            // words, as the web's `aria-describedby` does.
             .accessibilityLabel(FlagCopy.takeBack)
-            .accessibilityValue(FlagCopy.row(word: flag.word, reason: flag.reason))
+            .accessibilityValue(spoken)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)

@@ -78,30 +78,50 @@ enum FlagCopy {
         }
     }
 
-    /// The card's line once flagged, without its glyph, which is decorative.
-    static func cardLine(_ reasons: [FlagReason], waiting: Bool) -> String {
-        "You flagged this: \(reasons.map(shortForm).joined(separator: ", ")). "
-            + (waiting ? "Waiting to send." : "Sent.")
+    /// Said only while a flag waits. Sent, the usual case, isn't said on the
+    /// card, in the well or in Your flags (Antoine, 14 December).
+    static let waiting = "Waiting to send"
+
+    /// The line's first word, and its name for Voice Control.
+    static let flagged = "Flagged"
+
+    /// The line in the flag's place once the word is flagged, beside the flag
+    /// filled in (Antoine, 14 December): what was flagged, and "Waiting to
+    /// send" only while it waits.
+    static func flaggedLine(_ reasons: [FlagReason], waiting: Bool) -> String {
+        "\(flagged): \(reasons.map(shortForm).joined(separator: ", "))" + (waiting ? ". \(Self.waiting)." : "")
     }
 
-    /// What VoiceOver says once a flag is made: "Flagged.", then its state.
+    /// The line reopens the choices while reasons are left, and opens Your
+    /// flags once they're all used.
+    static func flaggedHint(reasonsLeft: Bool) -> String {
+        reasonsLeft ? "Opens the flag's choices" : "Opens \(yourFlags)"
+    }
+
+    /// A reason already flagged, ticked in the reopened choices, as VoiceOver
+    /// reads it.
+    static func choiceFlagged(_ choice: String) -> String { "\(choice), flagged" }
+
+    /// What VoiceOver says once a flag is made: "Flagged.", and "Waiting to
+    /// send." only while it waits, as the card's line (Antoine, 14 December).
     static func spoken(sent: Bool) -> String {
-        "Flagged. " + (sent ? "Sent." : "Waiting to send.")
+        sent ? "\(flagged)." : "\(flagged). \(waiting)."
     }
 
     // MARK: Your flags
 
     static let yourFlags = "Your flags"
 
-    static func state(_ state: DeviceFlag.State) -> String {
-        switch state {
-        case .sent: "Sent"
-        case .waiting: "Waiting to send"
-        }
+    /// A row's second line, under its word: the reason, as the row's own line.
+    static func reasonLine(_ reason: FlagReason) -> String {
+        let short = shortForm(reason)
+        return short.prefix(1).uppercased() + short.dropFirst()
     }
 
-    static func row(word: String, reason: FlagReason) -> String {
-        "\(word), \(shortForm(reason))"
+    /// A row as VoiceOver hears it, which Take back carries as its value:
+    /// "zorp, its definition", and ", waiting to send" while it waits.
+    static func rowSpoken(word: String, reason: FlagReason, waiting: Bool) -> String {
+        "\(word), \(shortForm(reason))" + (waiting ? ", \(Self.waiting.lowercased())" : "")
     }
 
     static let takeBack = "Take back"
@@ -127,16 +147,13 @@ enum FlagCopy {
     static let suggestCancel = "Cancel"
     static let suggestSend = "Suggest"
 
-    /// The line that takes the refusal's place once the word is suggested.
-    /// "Sent" only once the server has it; one line for every other case,
+    /// The line that takes the refusal's place once the word is suggested,
+    /// naming it as the refusal did, and said as shown (Antoine, 14
+    /// December). No tick and no "Sent", as a card's line once flagged:
+    /// "Waiting to send" only while it waits, for every case it didn't go,
     /// offline or not, since "when you're online" would be false with the
     /// server busy or switched off (Antoine, 23 November).
-    static func suggestedLine(sent: Bool) -> String {
-        sent ? "✓ Suggestion sent." : "✓ Suggestion saved. It'll send later."
-    }
-
-    /// What VoiceOver hears: "Suggested.", then the state, as a card's flag says it.
-    static func suggestedSpoken(sent: Bool) -> String {
-        sent ? "Suggested. Sent." : "Suggested. Waiting to send."
+    static func suggestedLine(_ word: String, sent: Bool) -> String {
+        "\(word): suggested." + (sent ? "" : " \(waiting).")
     }
 }

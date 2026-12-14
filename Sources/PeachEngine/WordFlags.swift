@@ -58,6 +58,45 @@ public func flagGroups(card: FlagCard, grade: Rung?, flagged: Set<FlagReason>) -
         .filter { !$0.reasons.isEmpty }
 }
 
+/// A reason in the choices a flagged card's line reopens, and whether this
+/// phone has flagged it already.
+public struct FlagChoice: Equatable, Sendable {
+    public let reason: FlagReason
+    public let flagged: Bool
+
+    public init(reason: FlagReason, flagged: Bool) {
+        self.reason = reason
+        self.flagged = flagged
+    }
+}
+
+/// A group of the reopened choices, under its heading.
+public struct FlagChoiceGroup: Equatable, Sendable {
+    public let kind: FlagGroup.Kind
+    public let choices: [FlagChoice]
+}
+
+/// The choices as a flagged card's line reopens them (Antoine, 14 December):
+/// a reason already flagged stays in its place, ticked, so the list doesn't
+/// seem to have lost one, and the rest are what `flagGroups` offers. Once a
+/// grade is flagged, its group holds only that reason, ticked, so a word
+/// still gets one grade flag from each phone.
+///
+/// **The app's alone for now.** The web's flag is hidden, and its picker has
+/// no reopened choices; when it comes back, this is the rule to port.
+public func flagChoices(card: FlagCard, grade: Rung?, flagged: Set<FlagReason>) -> [FlagChoiceGroup] {
+    let offered = flagGroups(card: card, grade: grade, flagged: flagged)
+    return flagGroups(card: card, grade: grade, flagged: []).map { group in
+        let open = Set(offered.first { $0.kind == group.kind }?.reasons ?? [])
+        let choices = group.reasons.compactMap { reason -> FlagChoice? in
+            if flagged.contains(reason) { return FlagChoice(reason: reason, flagged: true) }
+            return open.contains(reason) ? FlagChoice(reason: reason, flagged: false) : nil
+        }
+        return FlagChoiceGroup(kind: group.kind, choices: choices)
+    }
+    .filter { !$0.choices.isEmpty }
+}
+
 // MARK: - The day a flag names
 
 /// The calendar day of a board, as the server reads it: YYYY-MM-DD, counted
