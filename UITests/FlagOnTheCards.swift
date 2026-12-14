@@ -13,8 +13,8 @@ import XCTest
 /// public, so a message says which element, never what it says.
 ///
 /// **On past boards pinned to their dates,** every launch: 18 November 2026's,
-/// as the missed words' tests play it, and 27 October's for a Mythic word, as
-/// `RungSheetDefinitions` opens it. Today's board opens on the start since
+/// as the missed words' tests play it, 27 October's for a Mythic word, as
+/// `RungSheetDefinitions` opens it, and 24 October's, whose card opens by name. Today's board opens on the start since
 /// Peach rush's cold runs, and an offset from today checks another board each
 /// day.
 final class FlagOnTheCards: XCTestCase {
@@ -215,9 +215,14 @@ final class FlagOnTheCards: XCTestCase {
     /// It has more room above it than the credit has above that: 32 points at
     /// the default size, growing with the text. The words grow too and are
     /// whole at AX5, and the control is at least 44 points tall.
+    ///
+    /// **The card is opened by name,** on 24 October's board: at AX5 the
+    /// board's word-break readout lies over the chips, and XCUITest won't tap
+    /// a chip under it.
     private func flagShowsItsWords(size: String) {
-        let app = launch(["-resetProgress", "1", "-seedBoard", "almost", "-exposeWordBreaks", "1"], size: size)
-        openBasketWordsCard(app)
+        let app = launch(["-resetProgress", "1", "-exposeWordBreaks", "1", "-definitionCard", "laity"],
+                         size: size, day: ["-dayOffset", MarkInTheWell.octoberTwentyFourth])
+        XCTAssertTrue(app.staticTexts["DefinitionProse"].waitForExistence(timeout: 40), "the card did not open")
         let flag = cardFlag(app)
         XCTAssertEqual(flag.label, "Flag this word")
         XCTAssertGreaterThanOrEqual(flag.frame.height, 43.5, "\(size): the flag is shorter than 44 points")
