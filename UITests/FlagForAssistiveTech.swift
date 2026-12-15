@@ -3,12 +3,15 @@ import XCTest
 /// The flag for the ways people play without the screen's default text or
 /// without touch, to the standard 1.5 brought the rest of the game to (vault,
 /// `reports/2026-11-25 Accessibility Labels.md`):
-/// - **Larger Text:** the flag's glyph stops growing at its 44-point target
-///   (Antoine, 21 November), so a long press on it shows it large in the Large
-///   Content Viewer, as fix 14 did for the controls capped at AX1.
+/// - **Larger Text:** the card's flag shows its words beside its glyph
+///   (Antoine, 14 December), and the words grow with the text, so the flag
+///   has no Large Content Viewer: nothing about it stops at a size. The
+///   well's flag, the glyph alone, has one (`RefusedWordFlag`).
 /// - **VoiceOver:** "Flagged." goes through the game's one announcer at high
 ///   priority, as every other line has since fix 17, and the picker and Your
 ///   flags read top to bottom with their way out last, each under a heading.
+///   Once a word is flagged, VoiceOver lands on the card's line, which has
+///   taken the flag's place (Antoine, 14 December).
 /// - **Voice Control:** each of the flag's controls answers to the words it
 ///   shows, and none is known only by a name with "to" in it.
 ///
@@ -57,6 +60,24 @@ final class FlagForAssistiveTech: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    /// The card's line once flagged, in the flag's place.
+    private func flaggedLine(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["CardFlagged"]
+    }
+
+    /// From a flagged card to Your flags: the line reopens the choices while
+    /// reasons are left, and the choices' way to Your flags is under Cancel.
+    private func openYourFlagsFromTheLine(_ app: XCUIApplication) {
+        let line = flaggedLine(app)
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "the flagged card has no line")
+        line.tap()
+        XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the line didn't reopen the choices")
+        let link = button(app, "Your flags")
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.scrollViews["FlagPicker"].swipeUp() }
+        link.tap()
+        XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForExistence(timeout: 10), "Your flags did not open")
+    }
+
     /// VoiceOver's order without the system's grabber, which every sheet with
     /// a drag indicator has, after the sheet's own elements.
     private func ownOrder(_ walk: AccessibilityWalk) -> [String] {
@@ -74,30 +95,33 @@ final class FlagForAssistiveTech: XCTestCase {
 
     // MARK: - Larger Text
 
-    /// At an accessibility size the glyph has stopped at 44 points, so a long
-    /// press shows the flag and its name large.
-    func testTheCardsFlagShowsLargeWhereItStopsGrowing() {
+    /// At an accessibility size the card's flag shows its words, which grow,
+    /// so a long press has nothing larger to show: no Large Content Viewer,
+    /// which is for a control that stops growing. Its words are whole at AX5
+    /// (`FlagOnTheCards`).
+    func testTheCardsFlagShowsItsWordsSoNeedsNoLargeContentViewer() {
         let app = launch(["-exposeAccessibilityWalk", "1"], size: "AccessibilityL")
         openBasketWordsCard(app)
         cardFlag(app)
         let walk = AccessibilityWalk.read(app)
-        XCTAssertEqual(walk.shown.first { $0.label == "Flag this word" }?.title, "Flag this word",
-                       "a long press on the card's flag shows nothing large")
+        XCTAssertNil(walk.shown.first { $0.label == "Flag this word" },
+                     "the card's flag has a Large Content Viewer, where its words grow")
     }
 
     // MARK: - VoiceOver
 
-    /// "Flagged." and the state, handed to VoiceOver through the game's one
-    /// announcer at high priority, so nothing that changes on the card as the
-    /// picker closes can cut it off.
+    /// "Flagged." handed to VoiceOver through the game's one announcer at high
+    /// priority, so nothing that changes on the card as the picker closes can
+    /// cut it off. Alone once sent, as the card no longer says "Sent"
+    /// (Antoine, 14 December); "Flagged. Waiting to send." while it waits.
     func testFlaggedIsSaidThroughTheGamesAnnouncer() {
         let app = launch(["-flagServer", "took", "-exposeSpeech", "1"])
         openBasketWordsCard(app)
         cardFlag(app).tap()
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the picker did not open")
         button(app, "It's not a real word").tap()
-        let said = PeachRush.speech(app, through: "Flagged. Sent.").filter { !$0.hasPrefix("done: ") }
-        XCTAssertTrue(said == ["high: Flagged. Sent."], "the flag wasn't said once, at high priority, and alone")
+        let said = PeachRush.speech(app, through: "Flagged.").filter { !$0.hasPrefix("done: ") }
+        XCTAssertTrue(said == ["high: Flagged."], "the flag wasn't said once, at high priority, and alone")
     }
 
     /// The picker reads from its title, a heading, through its groups, each
@@ -134,10 +158,7 @@ final class FlagForAssistiveTech: XCTestCase {
         cardFlag(app).tap()
         XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the picker did not open")
         button(app, "It's offensive").tap()
-        let link = button(app, "Your flags")
-        XCTAssertTrue(link.waitForExistence(timeout: 10), "the flagged card has no way to Your flags")
-        link.tap()
-        XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForExistence(timeout: 10), "Your flags did not open")
+        openYourFlagsFromTheLine(app)
         let walk = AccessibilityWalk.read(app)
         // Compared, never printed: a row names its word.
         XCTAssertTrue(ownOrder(walk).first == "Your flags", "VoiceOver doesn't start Your flags at its title")
@@ -167,13 +188,24 @@ final class FlagForAssistiveTech: XCTestCase {
         checkNoNameOnlyWithTo(walk, on: "the picker")
         button(app, "It's offensive").tap()
 
-        let link = button(app, "Your flags")
-        XCTAssertTrue(link.waitForExistence(timeout: 10), "the flagged card has no way to Your flags")
+        // The line answers to "Flagged", its first word. While reasons are
+        // left it reopens the choices, so it doesn't answer to "Your flags".
+        let line = flaggedLine(app)
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "the flagged card has no line")
         walk = AccessibilityWalk.read(app)
-        XCTAssertEqual(names(walk, "Your flags").first, "Your flags", "the card's way to Your flags isn't known by its words")
+        XCTAssertEqual(names(walk, line.label), ["Flagged"], "the line isn't known as Flagged, and only that")
         checkNoNameOnlyWithTo(walk, on: "the flagged card")
 
-        link.tap()
+        // The choices again: the reason flagged isn't a control, and the way
+        // to Your flags is known by its words.
+        line.tap()
+        XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the line didn't reopen the choices")
+        walk = AccessibilityWalk.read(app)
+        XCTAssertTrue(names(walk, "It's offensive, flagged").isEmpty, "the reason flagged is a control")
+        XCTAssertEqual(names(walk, "Your flags").first, "Your flags", "the choices' way to Your flags isn't known by its words")
+        checkNoNameOnlyWithTo(walk, on: "the choices again")
+        app.scrollViews["FlagPicker"].swipeUp()
+        button(app, "Your flags").tap()
         XCTAssertTrue(app.staticTexts["YourFlagsTitle"].waitForExistence(timeout: 10), "Your flags did not open")
         walk = AccessibilityWalk.read(app)
         XCTAssertEqual(names(walk, "Take back").first, "Take back", "Take back isn't known by its words")
@@ -211,6 +243,44 @@ final class FlagForAssistiveTech: XCTestCase {
     /// **Only with iOS 27,** whose `XCUIVoiceOverService` turns VoiceOver on
     /// in the simulator, as `VoiceOverStartsAtTheTop`. CI skips it. Nothing
     /// VoiceOver says is printed: the title names the word.
+    /// **VoiceOver lands on the card's line once flagged** (Antoine, 14
+    /// December). The flag a player activated is gone, the line in its place,
+    /// so the card moves VoiceOver there. Asked of VoiceOver itself: once the
+    /// picker has closed, one swipe left from where VoiceOver is meets
+    /// neither the line nor the way out, and one swipe right from there is
+    /// the line. Back first: the way out is the card's last element, where a
+    /// swipe right says it again, so forward first would pass with VoiceOver
+    /// on the way out. iOS 27 only, as the test below. Nothing VoiceOver says
+    /// is printed: the card names the word.
+    @MainActor
+    func testVoiceOverLandsOnTheLineOnceFlagged() throws {
+        #if compiler(>=6.4)
+        guard #available(iOS 27.0, *) else { throw XCTSkip("XCUIVoiceOverService needs iOS 27") }
+        let app = launch([])
+        openBasketWordsCard(app)
+        let flag = cardFlag(app)
+        let vo = XCUIDevice.shared.voiceOverService
+        try vo.enable()
+        sleep(2)
+        flag.tap()
+        flag.doubleTap()
+        XCTAssertTrue(app.scrollViews["FlagPicker"].waitForExistence(timeout: 10), "the flag didn't open the picker")
+        let choice = button(app, "It's offensive")
+        choice.tap()
+        choice.doubleTap()
+        XCTAssertTrue(flaggedLine(app).waitForExistence(timeout: 10), "no line once flagged")
+        sleep(3)
+        let before = try vo.moveBackward().utterance.lowercased()
+        XCTAssertFalse(before.hasPrefix("flagged:"), "VoiceOver was after the line once flagged")
+        XCTAssertFalse(before.hasPrefix("back to the basket"), "VoiceOver was after the line once flagged")
+        let then = try vo.moveForward().utterance.lowercased()
+        XCTAssertTrue(then.hasPrefix("flagged: offensive"), "VoiceOver isn't on the line once flagged")
+        try vo.disable()
+        #else
+        throw XCTSkip("XCUIVoiceOverService needs Xcode 27's SDK")
+        #endif
+    }
+
     @MainActor
     func testVoiceOverStaysInThePicker() throws {
         #if compiler(>=6.4)

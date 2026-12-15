@@ -1059,7 +1059,8 @@ struct ContentView: View {
             // beneath it. See `ComposingStick`.
             ComposingStick(word: model.composedWord, feedback: wellFeedback,
                                feedbackSeq: model.feedbackSeq, glint: model.glint,
-                               onOpen: wellOpens, onSuggest: wellSuggests)
+                               onOpen: wellOpens, onSuggest: wellSuggests,
+                               spacesRefusals: model.boardDay != nil)
                 #if DEBUG
                 .modifier(BoardMoveProbe(cardOpen: completionCardOpen))
                 #endif
@@ -1145,6 +1146,7 @@ struct ContentView: View {
                     ComposingStick(word: model.composedWord, feedback: wellFeedback,
                                    feedbackSeq: model.feedbackSeq, glint: model.glint,
                                    onOpen: wellOpens, onSuggest: wellSuggests,
+                                   spacesRefusals: model.boardDay != nil,
                                    slideCancelsTap: false)
                         #if DEBUG
                         .modifier(BoardMoveProbe(cardOpen: completionCardOpen))
@@ -1274,8 +1276,9 @@ struct ContentView: View {
     }
 
     /// What the well's flag does: ask to suggest the refused word. Nil, and so
-    /// no flag, for any line but "Not in the word list.", for a word this
-    /// phone has already suggested, with 50 flags waiting, and with no board.
+    /// no flag, for any line but the refusal of a word the list doesn't have,
+    /// for a word this phone has already suggested, with 50 flags waiting, and
+    /// with no board.
     private var wellSuggests: (() -> Void)? {
         guard let word = model.refusedWord, model.boardDay != nil else { return nil }
         let store = WordFlags.store
@@ -1647,6 +1650,10 @@ struct ComposingStick: View {
     /// What the refused word's flag does: ask to suggest it. Nil, and so no
     /// flag, for every other line. See `ContentView.wellSuggests`.
     var onSuggest: (() -> Void)? = nil
+    /// Whether a refusal keeps the flag's space clear on both sides: on a
+    /// board, where the flag can be offered, and so not in Peach rush, which
+    /// has none. See `flagSpace`.
+    var spacesRefusals = false
     #if DEBUG
     /// `-exposeWellLine 1`: the line, its words' frame and the flag's, for
     /// `RefusedWordFlag`. See `WellProbe`.
@@ -1730,6 +1737,9 @@ struct ComposingStick: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
                 .layoutPriority(1)
+                .probingWholeText("wellLine", line.shown, floor: 0.6) {
+                    Text($0).font(CuteFont.body(15, relativeTo: .callout))
+                }
                 #if DEBUG
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("well")) } action: { probe.line = $0 }
                 #endif
@@ -1738,7 +1748,29 @@ struct ComposingStick: View {
         // the width the row had: 330pt of 354 on a 390pt phone against
         // the row's 354, bought back several times over by the second
         // line.
-        .padding(.horizontal, 12)
+        //
+        // **A board's refusal keeps the flag's space clear on both
+        // sides** (Antoine, 14 December). It names its word, so it's
+        // longer, and with the same space empty on the left as the flag
+        // takes on the right, the words centre in the whole well, not in
+        // the room left of the flag, and a long word never reaches it.
+        // With the flag or without it, as for a word already suggested,
+        // so the refusal never moves when the flag comes or goes
+        // (Antoine, 21 November).
+        .padding(.horizontal, keepsFlagSpace ? Self.flagSpace : 12)
+    }
+
+    /// The flag's space at the well's trailing edge: its 44-point target,
+    /// the 4 points between that and the edge, and 8 more between the
+    /// target and the words, so even a glyph at its 44-point cap has room
+    /// on both sides.
+    static let flagSpace: CGFloat = 44 + 4 + 8
+
+    /// Whether the line is a refusal on a board, which keeps the flag's
+    /// space clear on both sides. See `spacesRefusals`.
+    private var keepsFlagSpace: Bool {
+        guard spacesRefusals, case .refused = feedback else { return false }
+        return true
     }
 
     /// The refused word's flag as it's drawn: the card flag's glyph, in the
@@ -1838,8 +1870,9 @@ struct ComposingStick: View {
 
             // The refused word's flag, over the well's trailing edge: a layer
             // of its own in the well, never a part of the line's layout, so
-            // the refusal is drawn exactly as it is with no flag, centred, at
-            // every size (Antoine, 21 November).
+            // the refusal is drawn exactly as it is with no flag (Antoine, 21
+            // November), centred between two equal spaces, the flag's and an
+            // empty one as wide (14 December). See `flagSpace`.
             if onSuggest != nil {
                 suggestGlyph
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
@@ -1850,6 +1883,9 @@ struct ComposingStick: View {
         // below moves the whole well, so a frame in here holds still through it.
         .coordinateSpace(.named("well"))
         .frame(height: height)
+        #if DEBUG
+        .onGeometryChange(for: CGRect.self) { CGRect(origin: .zero, size: $0.size) } action: { probe.bounds = $0 }
+        #endif
         // The rejection nudge, ported from the web, where Bea called it
         // delightful and asked for it here.
         //
@@ -1948,7 +1984,8 @@ struct ComposingStick: View {
 #if DEBUG
 /// `-exposeWellLine 1`: what the well shows, where the words of its line are,
 /// and where the refused word's flag and its glyph are, in the well's own
-/// points, as the well's accessibility value. In the well's points, not the
+/// points, with the well's own bounds, as the well's accessibility value.
+/// Its own, since XCUITest rounds an element's frame out to whole points. In the well's points, not the
 /// window's, because the refusal's shake moves the well, and a frame read
 /// mid-shake would say the words had moved. The well ignores its children
 /// for VoiceOver, so this is the only way a UI test can measure them.
@@ -1957,6 +1994,7 @@ struct WellProbe {
     var line: CGRect?
     var target: CGRect?
     var glyph: CGRect?
+    var bounds: CGRect?
 
     func text(shown: String?) -> String {
         func r(_ f: CGRect) -> String {
@@ -1967,6 +2005,7 @@ struct WellProbe {
         if let line, shown != nil { parts.append("line=\(r(line))") }
         if let target { parts.append("target=\(r(target))") }
         if let glyph { parts.append("glyph=\(r(glyph))") }
+        if let bounds { parts.append("well=\(r(bounds))") }
         return parts.joined(separator: "|")
     }
 }

@@ -1,1 +1,1 @@
-Two lines are gone: the one in the flag's choices about what a flag sends, and the one under Privacy policy in Settings.
+A card's flag now says "Flag this word", and once a word is flagged, one line says what you flagged: tap it to add a reason or to reach Your flags. The well names a refused word, and Your flags shows each word over its reason.

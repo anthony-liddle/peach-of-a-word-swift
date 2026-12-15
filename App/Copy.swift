@@ -66,6 +66,13 @@ enum Vocabulary {
     /// The composing well before a letter is picked.
     static let inputPlaceholder = "Pick letters to make a word"
 
+    /// The well's refusal of a word the list doesn't have, naming it, on the
+    /// board and in Peach rush (Antoine, 14 December): "yartiler: not in the
+    /// word list." It says which word was refused without saying it isn't a
+    /// word, since some refused words are words the list leaves out. Shown and
+    /// said the same. It was "Not in the word list." until then.
+    static func notInList(_ word: String) -> String { "\(word): not in the word list." }
+
     /// The found list with nothing in it yet.
     ///
     /// **The metaphor inverts, and this is not a translation error.** The web's

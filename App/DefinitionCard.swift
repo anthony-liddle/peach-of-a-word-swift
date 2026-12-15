@@ -166,6 +166,16 @@ struct DefinitionCard: View {
     var body: some View {
         ZStack {
             Cute.pageBackground.ignoresSafeArea()
+            // The flag's words, read whole or not under `-exposeWordBreaks 1`:
+            // the card is a sheet, which can take the board's readout out of
+            // XCUITest's reach. Held at the default size: at AX5 it would
+            // stand over the flag it reads, and XCUITest won't reach what's
+            // under it.
+            #if DEBUG
+            WordBreakReport()
+                .dynamicTypeSize(.large)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            #endif
 
             // Scrollable for the same reason the crown card is: a sheet detent
             // is a fixed height, and at accessibility text sizes one long gloss
@@ -253,6 +263,7 @@ struct DefinitionCard: View {
                                 .foregroundStyle(Cute.inkFaint)
                                 .multilineTextAlignment(.center)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("DefinitionCredit")
                                 .padding(.top, 16)
                         }
 

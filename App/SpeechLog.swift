@@ -4,7 +4,7 @@ import UIKit
 
 /// `-exposeSpeech 1`: every line the game handed VoiceOver, with the priority
 /// it carried, and every line VoiceOver reported finished, oldest first, as
-/// "high: Not in the word list." and "done: Not in the word list.".
+/// "high: ytrl: not in the word list." and "done: ytrl: not in the word list.".
 ///
 /// **Handed over and reported, not heard.** The simulator has no VoiceOver,
 /// so a test can hold the game to what it posts and when, and only a phone

@@ -1,9 +1,10 @@
 import XCTest
 
-/// The refused word's flag (step 6 of "Flagging Words From The Cards"): on
-/// "Not in the word list." only, a flag over the well's trailing edge that
-/// never moves the refusal; the system's alert asks first; only its Suggest
-/// makes a flag; and the line becomes the confirmation until the next letter.
+/// The refused word's flag (step 6 of "Flagging Words From The Cards"): on a
+/// word the list doesn't have only ("ytrl: not in the word list."), a flag over
+/// the well's trailing edge that never moves the refusal; the system's alert
+/// asks first; only its Suggest makes a flag; and the line becomes the
+/// confirmation until the next letter.
 ///
 /// **On 24 October 2026's board, opened as today,** as `MarkInTheWell` opens
 /// it, so the rack's letters are known. "ytrl" is made of them and is nobody's
@@ -22,7 +23,17 @@ final class RefusedWordFlag: XCTestCase {
     static let refused = "ytrl"
     /// The same letters in another order, also not a word.
     static let otherRefused = "lyrt"
-    static let refusal = "Not in the word list."
+    /// The shortest word the game takes and the longest a flag takes, both
+    /// from the rack's letters and neither a word: the refusal's two ends.
+    static let shortRefused = "ytr"
+    static let longRefused = "yartiler"
+    /// The refusal names the word it refused (Antoine, 14 December).
+    static func refusal(of word: String) -> String { "\(word): not in the word list." }
+    static let refusal = refusal(of: refused)
+    /// Once suggested, the well names the word again, with no tick and no
+    /// "Sent" (Antoine, 14 December), and says the same to VoiceOver.
+    static let suggested = "\(refused): suggested."
+    static let suggestedWaiting = "\(refused): suggested. Waiting to send."
     static let suggest = "Suggest this word"
     static let hint = "Suggest this word comes right after this line."
 
@@ -48,6 +59,7 @@ final class RefusedWordFlag: XCTestCase {
         var line: CGRect?
         var target: CGRect?
         var glyph: CGRect?
+        var well: CGRect?
     }
 
     private func probe(_ app: XCUIApplication) -> Probe {
@@ -63,6 +75,7 @@ final class RefusedWordFlag: XCTestCase {
             case "line": p.line = rect
             case "target": p.target = rect
             case "glyph": p.glyph = rect
+            case "well": p.well = rect
             default: break
             }
         }
@@ -126,7 +139,7 @@ final class RefusedWordFlag: XCTestCase {
         let deadline = Date().addingTimeInterval(10)
         var said: [String] = []
         repeat {
-            said = announced(app).components(separatedBy: " | ").filter { $0.hasPrefix(Self.refusal) }
+            said = announced(app).components(separatedBy: " | ").filter { $0.contains(": not in the word list.") }
             if said.count >= count { break }
             usleep(200_000)
         } while Date() < deadline
@@ -165,14 +178,14 @@ final class RefusedWordFlag: XCTestCase {
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Cancel left the popup open")
         XCTAssertTrue(lineReads(Self.refusal, app), "Cancel changed the line")
         XCTAssertTrue(hasFlag(app), "Cancel took the flag away")
-        XCTAssertFalse(announced(app).contains("Suggested"), "Cancel suggested the word")
+        XCTAssertFalse(announced(app).contains(": suggested"), "Cancel suggested the word")
 
         tapFlag(app)
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "the flag didn't ask again")
         alert.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "Suggest didn't say sent")
+        XCTAssertTrue(lineReads(Self.suggested, app), "Suggest didn't say suggested")
         shoot(app, "L-3-sent")
-        XCTAssertTrue(announced(app).hasSuffix("Suggested. Sent."), "VoiceOver didn't hear it sent")
+        XCTAssertTrue(announced(app).hasSuffix(Self.suggested), "VoiceOver didn't hear it suggested")
         XCTAssertFalse(hasFlag(app), "the flag stayed on the confirmation")
 
         // The confirmation goes with the next letter, and the letters type.
@@ -189,10 +202,9 @@ final class RefusedWordFlag: XCTestCase {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "the flag didn't ask first")
         alert.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion saved. It'll send later.", app), "an unsent suggestion didn't say saved")
+        XCTAssertTrue(lineReads(Self.suggestedWaiting, app), "an unsent suggestion didn't say it waits")
         shoot(app, "L-4-saved")
-        XCTAssertTrue(announced(app).hasSuffix("Suggested. Waiting to send."),
-                      "VoiceOver didn't hear it waiting")
+        XCTAssertTrue(announced(app).hasSuffix(Self.suggestedWaiting), "VoiceOver didn't hear it waiting")
     }
 
     /// A word already suggested from this phone is refused with no flag.
@@ -201,7 +213,7 @@ final class RefusedWordFlag: XCTestCase {
         refuse(app)
         tapFlag(app)
         app.alerts.firstMatch.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "Suggest didn't say sent")
+        XCTAssertTrue(lineReads(Self.suggested, app), "Suggest didn't say suggested")
         refuse(app)
         XCTAssertFalse(hasFlag(app), "a word already suggested has its flag again")
     }
@@ -229,7 +241,7 @@ final class RefusedWordFlag: XCTestCase {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "\(size): the flag didn't ask first")
         alert.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "\(size): Suggest didn't say sent")
+        XCTAssertTrue(lineReads(Self.suggested, app), "\(size): Suggest didn't say suggested")
         app.terminate()
 
         app = launch(size: size, refusedAtLaunch, reset: false)
@@ -246,6 +258,97 @@ final class RefusedWordFlag: XCTestCase {
     func testTheRefusalStaysPutWithTheFlagAtTheDefaultSize() { refusalStaysPut(size: "L") }
 
     func testTheRefusalStaysPutWithTheFlagAtAX5() { refusalStaysPut(size: "AccessibilityXXXL") }
+
+    // MARK: - Centred in the whole well
+
+    /// **The refusal centres in the whole well, clear of the flag** (Antoine,
+    /// 14 December). Naming the word makes it longer, so the space the flag
+    /// takes on the right is kept empty on the left too: the words centre in
+    /// the well, not in the room left of the flag, and a long word never
+    /// reaches the flag. The shortest word the game takes and the longest a
+    /// flag takes, refused at launch for the reason `refusalStaysPut` gives.
+    ///
+    /// **And whole** (`WholeTextProbe`): two lines at most, shrunk no further
+    /// than the line's 0.6 floor, never ended with "…".
+    private func refusalCentres(size: String) {
+        for word in [Self.shortRefused, Self.longRefused] {
+            let what = "\(size), \(word.count) letters"
+            let app = launch(size: size, ["-tapWords", word, "-exposeWordBreaks", "1"])
+            defer { app.terminate() }
+            XCTAssertTrue(lineReads(Self.refusal(of: word), app), "\(what): the made-up word wasn't refused at launch")
+            let read = probe(app)
+            guard let line = read.line, let target = read.target, let bounds = read.well else {
+                XCTFail("\(what): no line, no flag or no well")
+                continue
+            }
+            // The well's own width: its XCUITest frame is rounded out to whole
+            // points, a point wider here, which put a centred line half a
+            // point off its middle.
+            let width = bounds.width
+            XCTAssertEqual(line.midX, width / 2, accuracy: 0.5, "\(what): the words aren't centred in the well")
+            XCTAssertLessThanOrEqual(line.maxX, target.minX + 0.5, "\(what): the words reach the flag")
+            XCTAssertGreaterThanOrEqual(line.minX, width - target.minX - 0.5,
+                                        "\(what): the space left of the words is narrower than the flag's")
+            let readings = wholeText(app)
+            XCTAssertTrue(readings.contains(" wellLine=whole(") || readings.contains(" wellLine=scaled("),
+                          "\(what): the refusal isn't whole:\(readings)")
+            if let dir = ProcessInfo.processInfo.environment["MATRIX_SHOTS"] {
+                shootWell(word, size: size, into: dir)
+            }
+        }
+    }
+
+    /// A picture of the refusal for the PR, in a launch of its own with no
+    /// debug readout drawn over the board, and the well's frame beside it, in
+    /// points, so the picture can be cut to it.
+    ///
+    /// **Dragged up where the well is under the pinned controls,** as on an
+    /// SE at AX5, where the page opens at its top: a player who has just
+    /// picked a word is down at the rack, with the well above the controls.
+    /// `LayoutBudget.bringIntoReach` doesn't drag there, since the well, wholly
+    /// under the bar, isn't inside the scroll view's frame. In the fixed
+    /// layout the well is above the controls and nothing is dragged.
+    private func shootWell(_ word: String, size: String, into dir: String) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetProgress", "1", "-howToPlaySeen", "1",
+                               "-dayOffset", MarkInTheWell.octoberTwentyFourth, "-tapWords", word,
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["SuggestFlag"].waitForExistence(timeout: 30), "no flag to picture")
+        let well = well(app)
+        if let top = LayoutBudget.controlsTop(app), well.frame.maxY > top - 12 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -(well.frame.maxY - top + 24))),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        let name = "well-\(size == "L" ? "L" : "AX5")-\(word.count)"
+        shoot(app, name)
+        let f = well.frame
+        try? "\(f.minX),\(f.minY),\(f.width),\(f.height)"
+            .write(toFile: "\(dir)/\(name).frame", atomically: true, encoding: .utf8)
+    }
+
+    func testTheRefusalCentresClearOfTheFlagAtTheDefaultSize() { refusalCentres(size: "L") }
+
+    func testTheRefusalCentresClearOfTheFlagAtAX5() { refusalCentres(size: "AccessibilityXXXL") }
+
+    /// `-exposeWordBreaks 1`'s readings, once the well's line has a verdict
+    /// that has held for a second, as `WholeTextAtTheLargestSize` reads them.
+    /// They name the texts, never the words.
+    private func wholeText(_ app: XCUIApplication) -> String {
+        let readings = app.staticTexts.matching(identifier: "DebugWordBreaks").firstMatch
+        guard readings.waitForExistence(timeout: 30) else { return " none" }
+        var last = ""
+        for _ in 0..<30 {
+            let label = " " + readings.label
+            let read = ["whole", "scaled", "broken", "cut"].contains { label.contains(" wellLine=\($0)(") }
+            if read && label == last { return label }
+            last = read ? label : ""
+            sleep(1)
+        }
+        return " " + readings.label
+    }
 
     /// At AX5 the flag is a 44-point target and its glyph is no wider than it:
     /// Antoine's cap, where the mock drew it 49 points wide. The control that's
@@ -280,7 +383,7 @@ final class RefusedWordFlag: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "the flag didn't ask first")
         shoot(app, "AX5-2-popup")
         app.alerts.firstMatch.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion saved. It'll send later.", app), "an unsent suggestion didn't say saved")
+        XCTAssertTrue(lineReads(Self.suggestedWaiting, app), "an unsent suggestion didn't say it waits")
         shoot(app, "AX5-3-saved")
     }
 
@@ -316,7 +419,7 @@ final class RefusedWordFlag: XCTestCase {
     /// **The board's first refusal that offers the flag says where it is**
     /// (Antoine, 13 December): a VoiceOver player who picks with Pick word
     /// stays on Pick word, about ten swipes from the flag. The refusals after
-    /// it say "Not in the word list." alone, and the well's own label, which
+    /// it say the refusal alone, and the well's own label, which
     /// VoiceOver reads on the line itself, never changes.
     func testTheBoardsFirstRefusalSaysWhereTheFlagIsAndTheNextDoesnt() {
         let app = launch()
@@ -336,15 +439,17 @@ final class RefusedWordFlag: XCTestCase {
         refuse(app)
         tapFlag(app)
         app.alerts.firstMatch.buttons["Suggest"].tap()
-        XCTAssertTrue(lineReads("✓ Suggestion sent.", app), "Suggest didn't say sent")
+        XCTAssertTrue(lineReads(Self.suggested, app), "Suggest didn't say suggested")
         app.terminate()
         app = launch(["-flagServer", "took"], reset: false)
         refuse(app)
         XCTAssertFalse(hasFlag(app), "a word already suggested has its flag again")
         MarkInTheWell.pick(Self.otherRefused, in: app)
-        XCTAssertTrue(lineReads(Self.refusal, app), "the second made-up word wasn't refused as not in the list")
+        XCTAssertTrue(lineReads(Self.refusal(of: Self.otherRefused), app),
+                      "the second made-up word wasn't refused as not in the list")
         XCTAssertTrue(hasFlag(app), "the second made-up word has no flag")
-        XCTAssertEqual(refusalsSaid(app, count: 2), [Self.refusal, "\(Self.refusal) \(Self.hint)"],
+        XCTAssertEqual(refusalsSaid(app, count: 2),
+                       [Self.refusal, "\(Self.refusal(of: Self.otherRefused)) \(Self.hint)"],
                        "the telling went with a refusal that has no flag")
     }
 
@@ -433,7 +538,7 @@ final class RefusedWordFlag: XCTestCase {
     /// Pick word activated through VoiceOver, as a player does: a tap moves
     /// VoiceOver to each, a double tap activates it. What it says last starts
     /// with the refusal and then the flag's name: `currentSpeech` cuts every
-    /// utterance at 64 characters, and this line has 68, so the words in full
+    /// utterance at 64 characters, and this line has 74, so the words in full
     /// are held by the announcements' test above. Only with iOS 27, as the
     /// test above; nothing it says is printed.
     @MainActor

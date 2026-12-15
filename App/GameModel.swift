@@ -39,12 +39,12 @@ final class GameModel {
         case accepted(word: String, points: Int, rung: Rung)
         case sourceFound
         case rejected(String)
-        /// "Not in the word list.", for the letters refused, so the well can
-        /// offer them as a suggestion. Shown and said as the refusal always was.
+        /// A word the list doesn't have, with its letters, so the well can name
+        /// it and offer it as a suggestion. See `Vocabulary.notInList`.
         case refused(word: String)
-        /// The refusal's place once its word is suggested: sent, or saved to
-        /// send later.
-        case suggested(sent: Bool)
+        /// The refusal's place once its word is suggested, naming it: sent,
+        /// or waiting to send.
+        case suggested(word: String, sent: Bool)
 
         /// What the well's line shows and says, in one place.
         ///
@@ -60,19 +60,10 @@ final class GameModel {
                 WellLine(find: word, points: points, rung: rung)
             case .sourceFound: WellLine(plain: Vocabulary.sourceFound)
             case .rejected(let text): WellLine(plain: text)
-            case .refused: WellLine(plain: Self.notInList)
-            case .suggested(let sent):
-                WellLine(shown: FlagCopy.suggestedLine(sent: sent),
-                         spoken: FlagCopy.suggestedSpoken(sent: sent))
+            case .refused(let word): WellLine(plain: Vocabulary.notInList(word))
+            case .suggested(let word, let sent): WellLine(plain: FlagCopy.suggestedLine(word, sent: sent))
             }
         }
-
-        /// The refusal of a word the list doesn't have. The web's words,
-        /// without its "Try another.", which the well has no room for. It's
-        /// narrower than "Not from these letters.", which this said until
-        /// November 2026: 127pt against 145 in the well's face at 15pt, so it
-        /// fits the reserved height wherever that did.
-        static let notInList = "Not in the word list."
 
         /// A refusal of either kind, which the well nudges.
         var isRefusal: Bool {
@@ -1493,7 +1484,7 @@ final class GameModel {
     /// player has typed on leaves nothing behind. Announced like any line.
     func suggested(_ word: String, sent: Bool) {
         guard refusedWord == word else { return }
-        feedback = .suggested(sent: sent)
+        feedback = .suggested(word: word, sent: sent)
         feedbackSeq += 1
     }
 
@@ -2233,8 +2224,8 @@ final class GameModel {
             Feel.reject()
             sound(cue(for: result, completesBasket: false))
         case .notAWord:
-            // With its letters, which the well's flag can suggest. Shown and
-            // said as before: see `Feedback.notInList`.
+            // With its letters, which the well names and its flag can
+            // suggest. See `Vocabulary.notInList`.
             feedback = .refused(word: letters.lowercased())
             Feel.reject()
             sound(cue(for: result, completesBasket: false))

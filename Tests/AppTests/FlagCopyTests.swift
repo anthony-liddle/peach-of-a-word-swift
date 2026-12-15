@@ -49,23 +49,53 @@ struct FlagCopyTests {
         ])
     }
 
-    @Test func saysWhatWasFlaggedOnTheCardAndWhetherItWent() {
-        #expect(FlagCopy.cardLine([.notAWord], waiting: false)
-            == "You flagged this: not a real word. Sent.")
-        #expect(FlagCopy.cardLine([.offensive, .rarer], waiting: true)
-            == "You flagged this: offensive, rarer. Waiting to send.")
+    /// One line in the flag's place once flagged (Antoine, 14 December):
+    /// what was flagged, "Waiting to send" only while it waits, and never
+    /// "Sent", the usual case. It was "You flagged this: not a real word.
+    /// Sent." over a way to Your flags, over the flag again.
+    @Test func saysWhatWasFlaggedOnTheCardInOneLine() {
+        #expect(FlagCopy.flaggedLine([.notAWord], waiting: false) == "Flagged: not a real word")
+        #expect(FlagCopy.flaggedLine([.notAWord, .definition], waiting: false)
+            == "Flagged: not a real word, its definition")
+        #expect(FlagCopy.flaggedLine([.offensive, .rarer], waiting: true)
+            == "Flagged: offensive, rarer. Waiting to send.")
         #expect(FlagCopy.yourFlags == "Your flags")
     }
 
-    @Test func saysFlaggedThenTheStateToVoiceOver() {
-        #expect(FlagCopy.spoken(sent: true) == "Flagged. Sent.")
+    /// The line is one button: it reopens the choices while reasons are left,
+    /// and opens Your flags once they're all used. Voice Control knows it as
+    /// "Flagged", its first word, and as "Your flags" only once it opens them.
+    @Test func namesAndHintsTheLineByWhatItOpens() {
+        #expect(FlagCopy.flagged == "Flagged")
+        #expect(FlagCopy.flaggedLine([.offensive], waiting: false).hasPrefix(FlagCopy.flagged))
+        #expect(FlagCopy.flaggedHint(reasonsLeft: true) == "Opens the flag's choices")
+        #expect(FlagCopy.flaggedHint(reasonsLeft: false) == "Opens Your flags")
+    }
+
+    /// A reason already flagged, ticked in the reopened choices: VoiceOver
+    /// says so after its words.
+    @Test func saysAReasonAlreadyFlagged() {
+        #expect(FlagCopy.choiceFlagged("It's not a real word") == "It's not a real word, flagged")
+    }
+
+    /// "Flagged." alone once sent, as the card no longer says "Sent" (Antoine,
+    /// 14 December), and the state only while it waits.
+    @Test func saysFlaggedAndOnlyAWaitToVoiceOver() {
+        #expect(FlagCopy.spoken(sent: true) == "Flagged.")
         #expect(FlagCopy.spoken(sent: false) == "Flagged. Waiting to send.")
     }
 
+    /// Your flags, a row (Antoine, 14 December): the word over its reason,
+    /// and "Waiting to send" only on a row that waits. No row says Sent.
+    /// VoiceOver hears the row as one line, which Take back carries too.
     @Test func wordsYourFlags() {
-        #expect(FlagCopy.state(.sent) == "Sent")
-        #expect(FlagCopy.state(.waiting) == "Waiting to send")
-        #expect(FlagCopy.row(word: "zorp", reason: .definition) == "zorp, its definition")
+        #expect(FlagReason.allCases.map(FlagCopy.reasonLine) == [
+            "Not a real word", "Offensive", "Its definition", "Suggested", "Rarer", "More common",
+        ])
+        #expect(FlagCopy.waiting == "Waiting to send")
+        #expect(FlagCopy.rowSpoken(word: "zorp", reason: .definition, waiting: false) == "zorp, its definition")
+        #expect(FlagCopy.rowSpoken(word: "zorp", reason: .definition, waiting: true)
+            == "zorp, its definition, waiting to send")
         #expect(FlagCopy.takeBack == "Take back")
         #expect(FlagCopy.listNote
             == "Flags send right away, or once you're back online. You can take one back for 60 days.")
@@ -89,21 +119,20 @@ struct FlagCopyTests {
         #expect(FlagCopy.suggestHint.hasPrefix(FlagCopy.suggestLabel))
     }
 
-    /// One not-sent line for every case a suggestion didn't go, offline or
-    /// not: "when you're online" is false with the server busy or switched off
-    /// (Antoine, 23 November). The web says the same.
-    @Test func confirmsASuggestionWithOneLineForEveryCaseItDidntGo() {
-        #expect(FlagCopy.suggestedLine(sent: true) == "✓ Suggestion sent.")
-        #expect(FlagCopy.suggestedLine(sent: false) == "✓ Suggestion saved. It'll send later.")
-        #expect(FlagCopy.suggestedSpoken(sent: true) == "Suggested. Sent.")
-        #expect(FlagCopy.suggestedSpoken(sent: false) == "Suggested. Waiting to send.")
-        #expect(!FlagCopy.suggestedLine(sent: false).contains("online"))
+    /// The well once a word is suggested names it, as its refusal did
+    /// (Antoine, 14 December), with no tick and no "Sent", as a card's line
+    /// once flagged: "Waiting to send" only while it waits, for every case a
+    /// suggestion didn't go, offline or not (Antoine, 23 November).
+    @Test func confirmsASuggestionNamingTheWord() {
+        #expect(FlagCopy.suggestedLine("yartiler", sent: true) == "yartiler: suggested.")
+        #expect(FlagCopy.suggestedLine("yartiler", sent: false) == "yartiler: suggested. Waiting to send.")
+        #expect(!FlagCopy.suggestedLine("yartiler", sent: false).contains("online"))
     }
 
     @Test func neverNamesAnyoneInTheGamesOwnScreens() {
         let all = [
             FlagCopy.flagLabel, FlagCopy.flagHint, FlagCopy.pickerTitle("zorp"),
-            FlagCopy.cardLine([.notAWord], waiting: true), FlagCopy.listNote, FlagCopy.full,
+            FlagCopy.flaggedLine([.notAWord], waiting: true), FlagCopy.listNote, FlagCopy.full,
         ] + FlagReason.allCases.map { FlagCopy.choice($0, card: .definition, grade: .uncommon) }
         for line in all {
             #expect(!line.contains("Antoine"), "\(line)")
