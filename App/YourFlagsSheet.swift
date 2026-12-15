@@ -70,6 +70,25 @@ struct YourFlagsSheet: View {
         }
     }
 
+    private static let stateFont = CuteFont.body(13, relativeTo: .footnote)
+
+    /// A row's reason over its state, each a line of its own.
+    private func stateLines(_ flag: DeviceFlag, waiting: Bool, index: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(FlagCopy.reasonLine(flag.reason))
+                .probingWordBreaks("flagReason\(index)", words: [FlagCopy.reasonLine(flag.reason)]) {
+                    Text($0).font(Self.stateFont)
+                }
+            if waiting {
+                Text(FlagCopy.waiting)
+                    .foregroundStyle(Cute.accentDeep)
+                    .probingWordBreaks("flagWaiting\(index)", words: [FlagCopy.waiting]) {
+                        Text($0).font(Self.stateFont)
+                    }
+            }
+        }
+    }
+
     /// `index` is the row's place in the list, newest first, which names its
     /// word-break readings.
     private func row(_ flag: DeviceFlag, _ index: Int) -> some View {
@@ -85,22 +104,26 @@ struct YourFlagsSheet: View {
                     .font(CuteFont.body(16, weight: "SemiBold", relativeTo: .body))
                     .foregroundStyle(Cute.ink)
                 Group {
-                    // At the accessibility sizes the state has a line of its
-                    // own, so the dot between them can't end a line.
+                    // The reason and "Waiting to send" share a line where it
+                    // fits. Where it doesn't, and at the accessibility sizes,
+                    // the state has a line of its own, so it never breaks
+                    // inside "Waiting to send" or ends a line on the dot.
                     if large {
-                        Text(FlagCopy.reasonLine(flag.reason))
-                        if waiting { Text(FlagCopy.waiting).foregroundStyle(Cute.accentDeep) }
+                        stateLines(flag, waiting: waiting, index: index)
                     } else if waiting {
-                        Text("\(FlagCopy.reasonLine(flag.reason))  ·  \(Text(FlagCopy.waiting).foregroundStyle(Cute.accentDeep))")
-                            .probingWordBreaks("flagLine\(index)",
-                                               words: ["\(FlagCopy.reasonLine(flag.reason))  ·  \(FlagCopy.waiting)"]) {
-                                Text($0).font(CuteFont.body(13, relativeTo: .footnote))
-                            }
+                        ViewThatFits(in: .horizontal) {
+                            Text("\(FlagCopy.reasonLine(flag.reason))  ·  \(Text(FlagCopy.waiting).foregroundStyle(Cute.accentDeep))")
+                                .probingWordBreaks("flagLine\(index)",
+                                                   words: ["\(FlagCopy.reasonLine(flag.reason))  ·  \(FlagCopy.waiting)"]) {
+                                    Text($0).font(Self.stateFont)
+                                }
+                            stateLines(flag, waiting: waiting, index: index)
+                        }
                     } else {
                         Text(FlagCopy.reasonLine(flag.reason))
                     }
                 }
-                .font(CuteFont.body(13, relativeTo: .footnote))
+                .font(Self.stateFont)
                 .foregroundStyle(Cute.inkFaint)
             }
             .fixedSize(horizontal: false, vertical: true)
