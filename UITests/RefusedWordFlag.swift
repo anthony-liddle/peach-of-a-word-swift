@@ -290,7 +290,6 @@ final class RefusedWordFlag: XCTestCase {
             XCTAssertGreaterThanOrEqual(line.minX, width - target.minX - 0.5,
                                         "\(what): the space left of the words is narrower than the flag's")
             let readings = wholeText(app)
-            print("WELLTEXT \(what):\(readings)")
             XCTAssertTrue(readings.contains(" wellLine=whole(") || readings.contains(" wellLine=scaled("),
                           "\(what): the refusal isn't whole:\(readings)")
             if let dir = ProcessInfo.processInfo.environment["MATRIX_SHOTS"] {
