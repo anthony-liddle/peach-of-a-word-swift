@@ -93,7 +93,8 @@ final class PlayAsksFirst: XCTestCase {
 
     /// The question's words and buttons, with nothing shown behind it.
     private func assertTheQuestion(_ alert: XCUIElement, streak: Int, in app: XCUIApplication, _ way: String) {
-        // Antoine's, 27 December 2026.
+        // Antoine's, 27 December 2026. The label drops the word joiner that
+        // keeps the count with its day, which `PlayQuestionLineTests` holds.
         let line = "Play ends today's run and your \(streak)-day streak."
         XCTAssertTrue(alert.staticTexts[line].exists, "\(way): the question's line isn't Antoine's for \(streak)")
         XCTAssertTrue(alert.buttons["Peach rush"].exists, "\(way): the question has no Peach rush")
