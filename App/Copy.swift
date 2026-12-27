@@ -641,8 +641,11 @@ enum Vocabulary {
     /// streak rides on it (Antoine, 27 December 2026). Its buttons are
     /// `runName` and `titlePlay`.
     static let skipRunQuestion = "Skip today's \(runName)?"
+    /// The word joiner after the hyphen keeps the count with its "day": at
+    /// the default size on the SE the line broke "2-" over "day streak."
+    /// VoiceOver doesn't read it.
     static func skipRunQuestionMessage(_ days: Int) -> String {
-        "Play ends today's run and your \(days)-day streak."
+        "Play ends today's run and your \(days)-\u{2060}day streak."
     }
 
     /// What VoiceOver hears of the clock.
