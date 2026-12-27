@@ -641,20 +641,20 @@ struct ContentView: View {
             Text(Vocabulary.runEndQuestionMessage)
         }
         // Play's question, before today's letters end a run a streak rides on
-        // (Antoine, 27 December 2026): his two answers and no others. Neither
-        // has a role, since a destructive Play makes the system add its own
-        // Cancel, a third button. With no cancel it closes only on an answer:
-        // VoiceOver's scrub and a keyboard's Escape leave it up, with nothing
-        // changed.
+        // (Antoine, 27 December 2026): his two answers and no others, roled as
+        // End's question is. Play is destructive, in red. Peach rush is the
+        // cancel, so the system adds no Cancel of its own, and VoiceOver's
+        // scrub and a keyboard's Escape press it: the ready screen opens, with
+        // no letters and a way back, so nothing is lost.
         .alert(Vocabulary.skipRunQuestion, isPresented: $askingToSkip) {
-            Button(Vocabulary.runName) {
-                lettersAfterSkip = nil
-                rushToday()
-            }
-            Button(Vocabulary.titlePlay) {
+            Button(Vocabulary.titlePlay, role: .destructive) {
                 let next = lettersAfterSkip
                 lettersAfterSkip = nil
                 next?()
+            }
+            Button(Vocabulary.runName, role: .cancel) {
+                lettersAfterSkip = nil
+                rushToday()
             }
         } message: {
             Text(Vocabulary.skipRunQuestionMessage(model.rushStreak))

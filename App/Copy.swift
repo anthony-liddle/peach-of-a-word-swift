@@ -642,7 +642,7 @@ enum Vocabulary {
     /// `runName` and `titlePlay`.
     static let skipRunQuestion = "Skip today's \(runName)?"
     static func skipRunQuestionMessage(_ days: Int) -> String {
-        "Play shows today's letters, so today's run goes, and your \(days)-day streak with it."
+        "Play ends today's run and your \(days)-day streak."
     }
 
     /// What VoiceOver hears of the clock.
