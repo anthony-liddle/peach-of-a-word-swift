@@ -319,6 +319,13 @@ final class GameModel {
         }
     }
 
+    /// Play asks first, before it shows today's letters: today's run is
+    /// offered and the streak its button shows rides on it (Antoine, 27
+    /// December 2026; `PeachEngine.playAsksFirst`). Read from the offer and
+    /// the streak, not from `startUp`, so the title's Play asks too, over a
+    /// past board as over today's.
+    var playAsksFirst: Bool { PeachEngine.playAsksFirst(offer: runOffer, streak: rushStreak) }
+
     /// Ticks the clock while a run is running.
     @ObservationIgnored private var runTicker: Task<Void, Never>?
 

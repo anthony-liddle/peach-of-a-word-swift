@@ -637,6 +637,14 @@ enum Vocabulary {
     static let runEndQuestionMessage = "It's your one today."
     static let runEndConfirm = "End"
 
+    /// Play's question, asked by Play while today's run is offered and a
+    /// streak rides on it (Antoine, 27 December 2026). Its buttons are
+    /// `runName` and `titlePlay`.
+    static let skipRunQuestion = "Skip today's \(runName)?"
+    static func skipRunQuestionMessage(_ days: Int) -> String {
+        "Play shows today's letters, so today's run goes, and your \(days)-day streak with it."
+    }
+
     /// What VoiceOver hears of the clock.
     static func runClockSpoken(_ time: String) -> String { "Time left, \(time)" }
     static func runStartedSpoken(_ time: String) -> String { "Started. \(time) on the clock." }

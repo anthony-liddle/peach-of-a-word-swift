@@ -149,6 +149,9 @@ struct ContentView: View {
     /// waits, paused, and what End goes on to. See `intoTheBasket`.
     @State private var askingForBasket = false
     @State private var basketAfterEnd: (() -> Void)?
+    /// Play's question, and where its Play goes (Antoine, 27 December 2026).
+    @State private var askingToSkip = false
+    @State private var lettersAfterSkip: (() -> Void)?
     /// Seeing what you missed: the question before the board ends, and
     /// whether it ended on this screen, so the reveal is brought into view and
     /// takes VoiceOver's focus.
@@ -637,6 +640,25 @@ struct ContentView: View {
         } message: {
             Text(Vocabulary.runEndQuestionMessage)
         }
+        // Play's question, before today's letters end a run a streak rides on
+        // (Antoine, 27 December 2026): his two answers and no others. Neither
+        // has a role, since a destructive Play makes the system add its own
+        // Cancel, a third button. With no cancel it closes only on an answer:
+        // VoiceOver's scrub and a keyboard's Escape leave it up, with nothing
+        // changed.
+        .alert(Vocabulary.skipRunQuestion, isPresented: $askingToSkip) {
+            Button(Vocabulary.runName) {
+                lettersAfterSkip = nil
+                rushToday()
+            }
+            Button(Vocabulary.titlePlay) {
+                let next = lettersAfterSkip
+                lettersAfterSkip = nil
+                next?()
+            }
+        } message: {
+            Text(Vocabulary.skipRunQuestionMessage(model.rushStreak))
+        }
         .sheet(item: $howToPlay) { shown in
             HowToPlayCard(firstRun: shown != .fromLink) {
                 howToPlay = nil
@@ -805,6 +827,9 @@ struct ContentView: View {
             // `-timedRunAskBasket 1`, with `-timedRun waiting`: Play's
             // question over the waiting run, for a picture.
             if UserDefaults.standard.bool(forKey: "timedRunAskBasket") { goToToday() }
+            // `-askSkipRun 1`, with `-seedRuns N`: Play's question over the
+            // run offered, for a picture.
+            if UserDefaults.standard.bool(forKey: "askSkipRun") { goToToday() }
             #endif
         }
     }
@@ -897,13 +922,21 @@ struct ContentView: View {
     /// first,** with End's question (Antoine, 24 November), so Play can't end
     /// the day's run by accident. End ends it with what it had and goes on.
     /// Keep playing opens the run, still paused, where Resume goes on with it.
+    ///
+    /// **With today's run offered and a streak riding on it, Play asks
+    /// first** (Antoine, 27 December 2026): the letters end the run, and he
+    /// lost his streak twice tapping Play out of habit just after midnight.
+    /// Peach rush opens the run, as its button does; Play goes on.
     private func intoTheBasket(_ go: @escaping () -> Void) {
-        guard case .paused = model.runOffer else {
+        if case .paused = model.runOffer {
+            basketAfterEnd = go
+            askingForBasket = true
+        } else if model.playAsksFirst {
+            lettersAfterSkip = go
+            askingToSkip = true
+        } else {
             go()
-            return
         }
-        basketAfterEnd = go
-        askingForBasket = true
     }
 
     /// The title steps aside: a crossfade, and a cut under Reduce Motion.

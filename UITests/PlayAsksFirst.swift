@@ -97,7 +97,8 @@ final class PlayAsksFirst: XCTestCase {
         XCTAssertTrue(alert.staticTexts[line].exists, "\(way): the question's line isn't the proposed one for \(streak)")
         XCTAssertTrue(alert.buttons["Peach rush"].exists, "\(way): the question has no Peach rush")
         XCTAssertTrue(alert.buttons["Play"].exists, "\(way): the question has no Play")
-        XCTAssertEqual(alert.buttons.count, 2, "\(way): the question has other buttons than Peach rush and Play")
+        XCTAssertEqual(alert.buttons.count, 2,
+                       "\(way): the question has other buttons than Peach rush and Play: \(alert.buttons.allElementsBoundByIndex.map { $0.label })")
         XCTAssertEqual(lettered(app), 0, "\(way): the letters showed behind the question")
     }
 

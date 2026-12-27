@@ -409,7 +409,13 @@ final class PeachRush: XCTestCase {
                       "yesterday's peach of a word didn't open on the first screen after")
         XCTAssertFalse(today.buttons["CardShare"].exists, "yesterday's card shares today's basket")
         tap(today.buttons["Close"].firstMatch, "Close") { !today.staticTexts["RevealWord"].exists }
-        tap(today.buttons["TitlePlay"], "Play") { today.staticTexts["MeterPoints"].waitForExistence(timeout: 10) }
+        // Yesterday's run, kept, is a 1-day streak riding on today's run, so
+        // Play asks first (Antoine, 27 December 2026), and its Play goes on.
+        let question = today.alerts["Skip today's Peach rush?"]
+        tap(today.buttons["TitlePlay"], "Play") { question.waitForExistence(timeout: 10) }
+        tap(question.buttons["Play"], "the question's Play") {
+            today.staticTexts["MeterPoints"].waitForExistence(timeout: 10)
+        }
         XCTAssertEqual(label(today.staticTexts["MeterPoints"], "today's points"), "0 points",
                        "yesterday's run reached today's basket")
         today.terminate()
