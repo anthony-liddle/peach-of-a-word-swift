@@ -195,6 +195,25 @@ final class PlayAsksFirst: XCTestCase {
                       "after the question's Peach rush, a relaunch didn't offer the run: the mark was saved")
     }
 
+    /// A keyboard's Escape changes nothing: the question has no cancel, so it
+    /// stays up, no letter shows, and the run is still offered after a
+    /// relaunch.
+    func testEscapeLeavesTheQuestionUpAndChangesNothing() {
+        let app = launch(["-seedRuns", "2"], title: true)
+        XCTAssertTrue(app.buttons["TitleRun"].waitForExistence(timeout: 60), "a fresh day offers no run")
+        tap(app.buttons["TitlePlay"], "the title's Play") { app.alerts.firstMatch.waitForExistence(timeout: 10) }
+        guard let alert = question(app, from: "the title") else { return }
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        sleep(1)
+        XCTAssertTrue(alert.exists, "Escape closed the question")
+        XCTAssertEqual(lettered(app), 0, "Escape showed the letters")
+        app.terminate()
+
+        let again = launch(["-seedRuns", "2"], title: true, reset: false)
+        XCTAssertTrue(again.buttons["TitleRun"].waitForExistence(timeout: 60),
+                      "after Escape, a relaunch didn't offer the run: the mark was saved")
+    }
+
     /// Play shows the letters, as Play does: the mark is saved, and the run
     /// is gone for the day, after a relaunch too.
     func testPlayShowsTheLettersAndTheRunGoes() {
