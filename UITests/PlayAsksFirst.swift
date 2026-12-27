@@ -93,8 +93,9 @@ final class PlayAsksFirst: XCTestCase {
 
     /// The question's words and buttons, with nothing shown behind it.
     private func assertTheQuestion(_ alert: XCUIElement, streak: Int, in app: XCUIApplication, _ way: String) {
-        let line = "Play shows today's letters, so today's run goes, and your \(streak)-day streak with it."
-        XCTAssertTrue(alert.staticTexts[line].exists, "\(way): the question's line isn't the proposed one for \(streak)")
+        // Antoine's, 27 December 2026.
+        let line = "Play ends today's run and your \(streak)-day streak."
+        XCTAssertTrue(alert.staticTexts[line].exists, "\(way): the question's line isn't Antoine's for \(streak)")
         XCTAssertTrue(alert.buttons["Peach rush"].exists, "\(way): the question has no Peach rush")
         XCTAssertTrue(alert.buttons["Play"].exists, "\(way): the question has no Play")
         XCTAssertEqual(alert.buttons.count, 2,
@@ -195,18 +196,20 @@ final class PlayAsksFirst: XCTestCase {
                       "after the question's Peach rush, a relaunch didn't offer the run: the mark was saved")
     }
 
-    /// A keyboard's Escape changes nothing: the question has no cancel, so it
-    /// stays up, no letter shows, and the run is still offered after a
-    /// relaunch.
-    func testEscapeLeavesTheQuestionUpAndChangesNothing() {
+    /// A keyboard's Escape answers Peach rush, the question's cancel
+    /// (Antoine, 27 December 2026): the ready screen opens with no letter
+    /// shown, and the run is still offered after Back and after a relaunch.
+    /// VoiceOver's scrub presses the same cancel.
+    func testEscapeOpensTheReadyScreenAndKeepsTheRun() {
         let app = launch(["-seedRuns", "2"], title: true)
         XCTAssertTrue(app.buttons["TitleRun"].waitForExistence(timeout: 60), "a fresh day offers no run")
         tap(app.buttons["TitlePlay"], "the title's Play") { app.alerts.firstMatch.waitForExistence(timeout: 10) }
-        guard let alert = question(app, from: "the title") else { return }
+        guard question(app, from: "the title") != nil else { return }
         app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
-        sleep(1)
-        XCTAssertTrue(alert.exists, "Escape closed the question")
-        XCTAssertEqual(lettered(app), 0, "Escape showed the letters")
+        XCTAssertTrue(app.buttons["RunStart"].waitForExistence(timeout: 10), "Escape didn't open the ready screen")
+        XCTAssertEqual(lettered(app), 0, "Escape showed a letter")
+        tap(app.buttons["RunBack"], "the run's way back") { app.buttons["TitlePlay"].waitForExistence(timeout: 10) }
+        XCTAssertTrue(app.buttons["TitleRun"].waitForExistence(timeout: 5), "Escape, then Back, lost the run")
         app.terminate()
 
         let again = launch(["-seedRuns", "2"], title: true, reset: false)

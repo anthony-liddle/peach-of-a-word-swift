@@ -120,7 +120,7 @@ final class DayRollsOverOnForeground: XCTestCase {
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "the new day's Play didn't ask first")
         guard alert.exists else { return }
         XCTAssertTrue(alert.staticTexts[
-            "Play shows today's letters, so today's run goes, and your 2-day streak with it."].exists,
+            "Play ends today's run and your 2-day streak."].exists,
                       "the question's line doesn't count yesterday's run and the one before")
         XCTAssertTrue(rackLetters(app).isEmpty, "the new day's letters showed behind the question")
     }
