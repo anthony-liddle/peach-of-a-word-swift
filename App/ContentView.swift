@@ -659,6 +659,13 @@ struct ContentView: View {
         } message: {
             Text(Vocabulary.skipRunQuestionMessage(model.rushStreak))
         }
+        // It goes once nothing rides on Play: a new day can take the streak
+        // to 0 while it's up, and it never counts "your 0-day streak".
+        .onChange(of: model.playAsksFirst) { _, asks in
+            guard !asks else { return }
+            askingToSkip = false
+            lettersAfterSkip = nil
+        }
         .sheet(item: $howToPlay) { shown in
             HowToPlayCard(firstRun: shown != .fromLink) {
                 howToPlay = nil
