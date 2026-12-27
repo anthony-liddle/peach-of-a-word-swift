@@ -89,6 +89,42 @@ final class DayRollsOverOnForeground: XCTestCase {
             "the new board is not playable")
     }
 
+    /// **Antoine's case** (27 December 2026): yesterday's run played, its
+    /// board left open with its letters, and the app back after midnight.
+    /// The new day arrives on the start, and its Play asks first, since the
+    /// streak rides on today's run. Row 9 of the cold runs' path inventory.
+    ///
+    /// Pinned: 18 November 2026 at launch, with its run and the one before
+    /// it kept, and 19 November once the app comes back, both past days.
+    func testANewDayUnderAnOpenBoardAsksBeforePlay() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetProgress", "1", "-howToPlaySeen", "1",
+                               "-dayOffset", PlayAsksFirst.daysTo(month: 11, day: 18),
+                               "-seedRuns", "1", "-timedRun", "played",
+                               "-dayOffsetOnResume", "1",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        app.launch()
+
+        let anyTile = app.buttons.matching(
+            NSPredicate(format: "label MATCHES %@", "^Letter [a-z].*")).firstMatch
+        XCTAssertTrue(anyTile.waitForExistence(timeout: 30), "yesterday's board didn't show its letters")
+
+        backgroundAndReturn(app)
+
+        let startPlay = app.buttons["StartPlay"]
+        XCTAssertTrue(startPlay.waitForExistence(timeout: 20), "the new day didn't arrive on the start")
+        XCTAssertTrue(rackLetters(app).isEmpty, "the new day's letters showed before Play")
+        startPlay.tap()
+
+        let alert = app.alerts[PlayAsksFirst.heading]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "the new day's Play didn't ask first")
+        guard alert.exists else { return }
+        XCTAssertTrue(alert.staticTexts[
+            "Play shows today's letters, so today's run goes, and your 2-day streak with it."].exists,
+                      "the question's line doesn't count yesterday's run and the one before")
+        XCTAssertTrue(rackLetters(app).isEmpty, "the new day's letters showed behind the question")
+    }
+
     /// The same sequence with the clock left alone. Coming back on the same day
     /// must change nothing, which is the half that would break if the rollover
     /// fired on every foregrounding.

@@ -144,6 +144,7 @@
 3        MissedWordsAtEverySize             67
 3        LargeContentOnCappedControls       126
 3        VoiceControlShortNames             131
+3        PlayAsksFirst                      300
 4        DefinitionCardExits                311
 4        TapTheWell                         315
 4        WinterCostumesOnTheDay             189
