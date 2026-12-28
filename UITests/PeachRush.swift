@@ -761,15 +761,11 @@ final class PeachRush: XCTestCase {
         // XCUITest counts it as on screen and taps its point, which On to the
         // basket takes. That went to the basket, where the owed peach card
         // opened as the basket's, with its Share (27 December 2026). A person
-        // scrolls the row up first, and the result's inset lets them.
+        // scrolls the row up first, and the result's inset lets them. See
+        // `ClearOfPinned`.
         func clearOfTheWayOut(_ element: XCUIElement, _ what: String) {
-            let wayOut = app.buttons["RunToBasket"]
-            guard element.waitForExistence(timeout: 10), wayOut.exists else { return }
-            for _ in 0..<8 where element.frame.maxY > wayOut.frame.minY - 12 {
-                app.scrollViews.firstMatch.swipeUp(velocity: .slow)
-            }
-            XCTAssertLessThan(element.frame.maxY, wayOut.frame.minY - 12,
-                              "\(what) couldn't be scrolled clear of On to the basket")
+            ClearOfPinned.scroll(what, element, clearOf: "On to the basket", [app.buttons["RunToBasket"]],
+                                 in: app, swiping: app.scrollViews.firstMatch, velocity: .slow)
         }
 
         let word = listed(", in the basket, ")

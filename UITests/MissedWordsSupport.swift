@@ -95,22 +95,39 @@ enum MissedBoard {
 
     /// The question, opened from the button.
     ///
+    /// **The button is scrolled clear of the board's controls first.** At the
+    /// largest size they're pinned at the foot, over the page, and they
+    /// covered the button where `scroll(to:)` stopped, so the tap went to Pick
+    /// word and the question never came (28 December 2026). See
+    /// `ClearOfPinned`.
+    ///
     /// **Once more if the question doesn't come, and on the record when it
     /// doesn't.** On 12 December 2026 a tap here, at the largest size, asked
     /// nothing on CI's shard 3, in #178's run and in #150's, and each rerun
-    /// passed: iOS never acted on the tap. A button that never asks still
-    /// fails, below, after the second. See `SecondTap`.
+    /// passed. It was put down to iOS never acting on the tap; a tap that went
+    /// to Pick word, as on 28 December, fits it too. A button that never asks
+    /// still fails, below, after the second. See `SecondTap`.
     static func ask(_ app: XCUIApplication) -> XCUIElement {
-        scroll(to: endButton(app), in: app)
+        clearOfTheControls(app)
         endButton(app).tap()
         let ask = app.alerts.firstMatch
         if !ask.waitForExistence(timeout: 5) {
             SecondTap.record("Shake the tree asked nothing, so it was tapped again")
-            scroll(to: endButton(app), in: app)
+            clearOfTheControls(app)
             endButton(app).tap()
         }
         XCTAssertTrue(ask.waitForExistence(timeout: 5), "the button didn't ask first")
         return ask
+    }
+
+    /// The controls' two rows: Shuffle's at the top, Clear's at the foot.
+    /// Dragged on the button's own scroll view, the list at the usual size and
+    /// the page at the largest: the middle of the screen is the letters at the
+    /// usual size, pinned, and a drag there moves nothing.
+    private static func clearOfTheControls(_ app: XCUIApplication) {
+        ClearOfPinned.scroll("Shake the tree", endButton(app),
+                             clearOf: "the board's controls", [app.buttons["Shuffle"], app.buttons["Clear"]],
+                             in: app, swiping: app.scrollViews.containing(.button, identifier: "MissedWordsEnd").firstMatch)
     }
 
     /// The button, then the question's own button to go ahead.
