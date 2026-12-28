@@ -641,13 +641,15 @@ struct ContentView: View {
             Text(Vocabulary.runEndQuestionMessage)
         }
         // Play's question, before today's letters end a run a streak rides on
-        // (Antoine, 27 December 2026): his two answers and no others, roled as
-        // End's question is. Play is destructive, in red. Peach rush is the
-        // cancel, so the system adds no Cancel of its own, and VoiceOver's
-        // scrub and a keyboard's Escape press it: the ready screen opens, with
-        // no letters and a way back, so nothing is lost.
+        // (Antoine, 27 December 2026): his two answers and no others. Play has
+        // no role, so it shows in the label's colour, as Peach rush does: not
+        // red as End is in End's question, since the alert's glass takes the
+        // title's pink Play from behind it, and red on it measured under 3 to
+        // 1 in light. Peach rush is the cancel, so VoiceOver's scrub and a
+        // keyboard's Escape press it: the ready screen opens, with no letters
+        // and a way back, so nothing is lost.
         .alert(Vocabulary.skipRunQuestion, isPresented: $askingToSkip) {
-            Button(Vocabulary.titlePlay, role: .destructive) {
+            Button(Vocabulary.titlePlay) {
                 let next = lettersAfterSkip
                 lettersAfterSkip = nil
                 next?()
