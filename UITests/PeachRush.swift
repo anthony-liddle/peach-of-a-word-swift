@@ -755,8 +755,25 @@ final class PeachRush: XCTestCase {
         func listed(_ kind: String) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "identifier == 'RunFinds' AND label CONTAINS %@", kind)).firstMatch
         }
+        // **A word under the way out is scrolled clear of it first.** The list
+        // is newest first, and on a board whose peach of a word the fill finds
+        // early, the peach is listed near the end, under On to the basket:
+        // XCUITest counts it as on screen and taps its point, which On to the
+        // basket takes. That went to the basket, where the owed peach card
+        // opened as the basket's, with its Share (27 December 2026). A person
+        // scrolls the row up first, and the result's inset lets them.
+        func clearOfTheWayOut(_ element: XCUIElement, _ what: String) {
+            let wayOut = app.buttons["RunToBasket"]
+            guard element.waitForExistence(timeout: 10), wayOut.exists else { return }
+            for _ in 0..<8 where element.frame.maxY > wayOut.frame.minY - 12 {
+                app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+            }
+            XCTAssertLessThan(element.frame.maxY, wayOut.frame.minY - 12,
+                              "\(what) couldn't be scrolled clear of On to the basket")
+        }
 
         let word = listed(", in the basket, ")
+        clearOfTheWayOut(word, "a word in the run's list")
         tap(word, "a word in the run's list") { prose.waitForExistence(timeout: 5) }
         XCTAssertTrue(prose.exists, "a word at the result didn't open its card")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label ==[c] 'Back to the basket'")).firstMatch.exists,
@@ -767,6 +784,7 @@ final class PeachRush: XCTestCase {
                       "Close didn't go back to the result")
 
         let peach = listed(", the peach of a word, ")
+        clearOfTheWayOut(peach, "the peach of a word in the run's list")
         tap(peach, "the peach of a word in the run's list") {
             app.staticTexts["RevealWord"].waitForExistence(timeout: 5)
         }
