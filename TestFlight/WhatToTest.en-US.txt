@@ -1,1 +1,1 @@
-A card's flag now says "Flag this word", and once a word is flagged, one line says what you flagged: tap it to add a reason or to reach Your flags. The well names a refused word, and Your flags shows each word over its reason.
+Nothing in the game has changed since build 153.
