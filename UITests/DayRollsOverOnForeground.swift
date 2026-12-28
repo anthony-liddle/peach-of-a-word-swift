@@ -89,6 +89,70 @@ final class DayRollsOverOnForeground: XCTestCase {
             "the new board is not playable")
     }
 
+    /// **Antoine's case** (27 December 2026): yesterday's run played, its
+    /// board left open with its letters, and the app back after midnight.
+    /// The new day arrives on the start, and its Play asks first, since the
+    /// streak rides on today's run. Row 9 of the cold runs' path inventory.
+    ///
+    /// Pinned: 18 November 2026 at launch, with its run and the one before
+    /// it kept, and 19 November once the app comes back, both past days.
+    func testANewDayUnderAnOpenBoardAsksBeforePlay() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetProgress", "1", "-howToPlaySeen", "1",
+                               "-dayOffset", PlayAsksFirst.daysTo(month: 11, day: 18),
+                               "-seedRuns", "1", "-timedRun", "played",
+                               "-dayOffsetOnResume", "1",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        app.launch()
+
+        let anyTile = app.buttons.matching(
+            NSPredicate(format: "label MATCHES %@", "^Letter [a-z].*")).firstMatch
+        XCTAssertTrue(anyTile.waitForExistence(timeout: 30), "yesterday's board didn't show its letters")
+
+        backgroundAndReturn(app)
+
+        let startPlay = app.buttons["StartPlay"]
+        XCTAssertTrue(startPlay.waitForExistence(timeout: 20), "the new day didn't arrive on the start")
+        XCTAssertTrue(rackLetters(app).isEmpty, "the new day's letters showed before Play")
+        startPlay.tap()
+
+        let alert = app.alerts[PlayAsksFirst.heading]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "the new day's Play didn't ask first")
+        guard alert.exists else { return }
+        XCTAssertTrue(alert.staticTexts[
+            "Play ends today's run and your 2-day streak."].exists,
+                      "the question's line doesn't count yesterday's run and the one before")
+        XCTAssertTrue(rackLetters(app).isEmpty, "the new day's letters showed behind the question")
+    }
+
+    /// A new day can end the reason to ask while the question is up: asked
+    /// on 18 November with a 1-day streak, the app back on 19 November, when
+    /// the streak is 0 since 18 November has no run. The question goes,
+    /// rather than count "your 0-day streak", and no letter shows.
+    func testANewDayThatEndsTheStreakTakesPlaysQuestionAway() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetProgress", "1", "-howToPlaySeen", "1",
+                               "-showTitle", "1", "-titleLastShownDay", "never",
+                               "-dayOffset", PlayAsksFirst.daysTo(month: 11, day: 18),
+                               "-seedRuns", "1", "-dayOffsetOnResume", "1",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        app.launch()
+
+        let play = app.buttons["TitlePlay"]
+        XCTAssertTrue(play.waitForExistence(timeout: 60), "18 November's title has no Play")
+        play.tap()
+        let alert = app.alerts[PlayAsksFirst.heading]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "18 November's Play didn't ask with a 1-day streak")
+        guard alert.exists else { return }
+
+        backgroundAndReturn(app)
+
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: alert)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed,
+                       "the question stayed up on a new day with no streak, saying: \(alert.staticTexts.allElementsBoundByIndex.map { $0.label })")
+        XCTAssertTrue(rackLetters(app).isEmpty, "the letters showed when the question went")
+    }
+
     /// The same sequence with the clock left alone. Coming back on the same day
     /// must change nothing, which is the half that would break if the rollover
     /// fired on every foregrounding.

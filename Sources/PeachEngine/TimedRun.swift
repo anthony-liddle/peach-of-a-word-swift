@@ -131,6 +131,16 @@ public func runOffer(today: Int, record: RunRecord?, inFlight: RunInFlight?,
     return basketFinds == 0 && !lettersShown ? .fresh : .none
 }
 
+/// Whether Play asks first, before it shows today's letters (Antoine, 27
+/// December 2026): today's run is offered and Peach rush's streak, as its
+/// button shows it, rides on it. The letters end the run, and the streak
+/// goes with it at midnight, so Play asks before it shows them. A run
+/// waiting is End's question's, as before, never this one's. With today's
+/// run played, no streak, or no run offered, Play asks nothing.
+public func playAsksFirst(offer: RunOffer, streak: Int) -> Bool {
+    offer == .fresh && streak > 0
+}
+
 /// Peach rush's streak (Antoine, 28 November 2026): the days in a row with a
 /// run kept, counted back from today, or from yesterday while today has no
 /// run yet, by the basket streak's midnight rule. A run left waiting counts
