@@ -97,16 +97,24 @@ final class PlayAsksFirst: XCTestCase {
         // keeps the count with its day, which `PlayQuestionLineTests` holds.
         let line = "Play ends today's run and your \(streak)-day streak."
         XCTAssertTrue(alert.staticTexts[line].exists, "\(way): the question's line isn't Antoine's for \(streak)")
-        XCTAssertTrue(alert.buttons["Peach rush"].exists, "\(way): the question has no Peach rush")
-        XCTAssertTrue(alert.buttons["Play"].exists, "\(way): the question has no Play")
-        // **Two, beside Play in red, is what shows Peach rush is the cancel**
-        // (Antoine, 27 December 2026): with no cancel iOS adds its own, and
-        // the first build had three. A keyboard's Escape and VoiceOver's scrub
-        // press the cancel, but neither can be driven here: a typed Escape
-        // reached no system alert on the simulator, End's question's included,
-        // so both are phone checks.
+        let peachRush = alert.buttons["Peach rush"]
+        let play = alert.buttons["Play"]
+        XCTAssertTrue(peachRush.exists, "\(way): the question has no Peach rush")
+        XCTAssertTrue(play.exists, "\(way): the question has no Play")
+        // **Two buttons, and no Cancel** (Antoine, 27 December 2026).
         XCTAssertEqual(alert.buttons.count, 2,
                        "\(way): the question has other buttons than Peach rush and Play: \(alert.buttons.allElementsBoundByIndex.map { $0.label })")
+        // **Peach rush is the cancel**, which a keyboard's Escape and
+        // VoiceOver's scrub press. Neither can be driven here (a typed Escape
+        // reached no system alert on the simulator, End's question's
+        // included), so its place shows it: side by side, iOS puts a cancel on
+        // the leading side, and the code lists Play first, so Peach rush is
+        // left of Play only as the cancel. The count can't show it with Play
+        // plain: iOS adds a Cancel only beside a destructive button.
+        XCTAssertEqual(peachRush.frame.midY, play.frame.midY, accuracy: 2,
+                       "\(way): Peach rush and Play don't share a row at the tests' text size")
+        XCTAssertLessThan(peachRush.frame.maxX, play.frame.minX,
+                          "\(way): Peach rush isn't left of Play, so it isn't the question's cancel")
         XCTAssertEqual(lettered(app), 0, "\(way): the letters showed behind the question")
     }
 
